@@ -182,8 +182,19 @@
     .reg-name { font-weight: 700; font-size: 0.96rem; }
     .reg-meta { font-size: 0.82rem; color: var(--muted); }
     .reg-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .reg-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; align-items: end; }
-    .form-field label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+    .reg-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+    .form-field { display: flex; flex-direction: column; }
+    .field-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
 
     .reg-backup-bar {
       display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
@@ -219,7 +230,6 @@
     }
     .toolbar-stat strong { color: var(--text); }
 
-    /* My Matches Search Bar */
     .my-matches-bar {
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
       padding-top: 14px; margin-top: 14px; border-top: 1px solid var(--border);
@@ -344,9 +354,607 @@
     <div id="regFormWrap">
       <div class="reg-form">
         <div class="form-field">
-          <label for="regFio">ФИО *</label>
-          <input type="text" id="regFio" placeholder="Иванов Иван Иванович" />
+          <div class="field-label">ФИО *</div>
+          <input type="text" id="regFio" placeholder="Иванов Иван Иванович" autocomplete="name" />
         </div>
         <div class="form-field">
-          <label for="regContact">Телефон или Telegram (необязательно)</label>
-          <input type="text" id="
+          <div class="field-label">Телефон или Telegram (необязательно)</div>
+          <input type="text" id="regContact" placeholder="+7 900 000-00-00 / @username" autocomplete="tel" />
+        </div>
+        <div>
+          <button class="btn btn-success" id="submitRegBtn" style="width:100%; height:40px;">Подать заявку</button>
+        </div>
+      </div>
+      <div id="regAlert" class="alert-msg"></div>
+    </div>
+
+    <div id="regClosedMsg" class="muted" style="display:none; padding:12px; background:#f8fafc; border-radius:10px; border:1px dashed #cbd5e1;">
+      Приём заявок сейчас закрыт организатором.
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
+      <h2 style="margin-bottom:0;">Список заявок <span class="muted" id="regCountLabel">(0)</span></h2>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="pill-btn active" data-reg-filter="all">Все</button>
+        <button class="pill-btn" data-reg-filter="pending">Новые</button>
+        <button class="pill-btn" data-reg-filter="accepted">В составе</button>
+        <button class="pill-btn" data-reg-filter="reserve">Резерв</button>
+        <button class="pill-btn" data-reg-filter="rejected">Отказ</button>
+      </div>
+    </div>
+    <div class="reg-list" id="regList"></div>
+
+    <div class="reg-backup-bar admin-only-block">
+      <div class="muted" style="margin-bottom:8px;">Резервная копия заявок (только для организатора):</div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <button class="btn btn-outline btn-sm" id="exportRegJsonBtn">📤 Экспорт JSON</button>
+        <button class="btn btn-outline btn-sm" id="importRegJsonBtn">📥 Импорт JSON</button>
+        <button class="btn btn-outline btn-sm" id="exportRegCsvBtn">📊 Экспорт CSV</button>
+        <input type="file" id="importRegFileInput" accept=".json,application/json" style="display:none;" />
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SETUP PANEL -->
+<section id="panel-setup" class="panel">
+  <div class="card">
+    <h2>Параметры турнира</h2>
+    <div class="settings-grid">
+      <div>
+        <div class="muted" style="margin-bottom:8px;">Количество кортов (1–7):</div>
+        <div class="courts-row" id="courtsSelector"></div>
+        <div class="muted" id="courtsInfo"></div>
+      </div>
+      <div>
+        <div class="muted" style="margin-bottom:8px;">Формат гейма (очков для победы):</div>
+        <div class="points-row">
+          <button class="pill-btn" data-points="15" id="pts15Btn">До 15</button>
+          <button class="pill-btn" data-points="21" id="pts21Btn">До 21</button>
+          <input type="number" id="customPoints" min="5" max="99" style="width:84px;" title="Своё значение" />
+        </div>
+      </div>
+    </div>
+    <div class="admin-only" style="gap:10px; margin-top:18px; padding-top:16px; border-top:1px solid var(--border); flex-wrap:wrap;">
+      <button class="btn btn-primary" id="fillTestBtn">Заполнить тест (8+8)</button>
+      <button class="btn btn-success" id="startTourBtn">▶ Сгенерировать 1-й тур</button>
+      <button class="btn btn-danger" id="resetTourBtn">Сбросить турнир</button>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card league-card-a">
+      <div class="league-header">
+        <h2>Лига A</h2>
+        <span class="badge-a" id="countA">0 / 15</span>
+      </div>
+      <div class="admin-only-block">
+        <div class="input-row">
+          <input type="text" id="inputA" placeholder="Фамилия игрока Лиги A" />
+          <button class="btn btn-primary" id="addABtn">Добавить</button>
+        </div>
+      </div>
+      <ul class="player-list" id="listA"></ul>
+    </div>
+
+    <div class="card league-card-b">
+      <div class="league-header">
+        <h2>Лига B</h2>
+        <span class="badge-b" id="countB">0 / 15</span>
+      </div>
+      <div class="admin-only-block">
+        <div class="input-row">
+          <input type="text" id="inputB" placeholder="Фамилия игрока Лиги B" />
+          <button class="btn btn-primary" id="addBBtn">Добавить</button>
+        </div>
+      </div>
+      <ul class="player-list" id="listB"></ul>
+    </div>
+  </div>
+</section>
+
+<!-- MATCHES PANEL -->
+<section id="panel-matches" class="panel">
+  <div class="card">
+    <div class="matches-toolbar">
+      <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+        <span class="toolbar-stat">Формат: до <strong id="headerPointsLabel">21</strong></span>
+        <span class="toolbar-stat">Кортов: <strong id="headerCourtsLabel">4</strong></span>
+      </div>
+      <div class="admin-only" style="gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-outline btn-sm" id="quickPts15">До 15</button>
+        <button class="btn btn-outline btn-sm" id="quickPts21">До 21</button>
+        <button class="btn btn-outline btn-sm" id="undoRoundBtn" title="Удалить последний тур">↩ Отменить тур</button>
+        <button class="btn btn-success" id="nextRoundBtn">+ Следующий тур</button>
+      </div>
+    </div>
+
+    <div class="my-matches-bar">
+      <span class="muted" style="font-weight:600;">🔍 Мои матчи:</span>
+      <div class="my-matches-select-wrap">
+        <select id="myMatchesSelect">
+          <option value="">— Все игроки (показать все корты) —</option>
+        </select>
+        <button class="btn btn-outline btn-sm" id="clearMyMatchesBtn" style="display:none;" title="Сбросить поиск">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="myMatchesSummary"></div>
+  <div id="roundsContainer"></div>
+</section>
+
+<!-- STANDINGS PANEL -->
+<section id="panel-standings" class="panel">
+  <div class="card">
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="pill-btn active" data-filter="all">Все игроки</button>
+        <button class="pill-btn" data-filter="A">Лига A</button>
+        <button class="pill-btn" data-filter="B">Лига B</button>
+      </div>
+      <button class="btn btn-outline btn-sm" id="exportCsvBtn">📥 Экспорт CSV</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Игрок</th>
+            <th>Лига</th>
+            <th>Игр</th>
+            <th>Побед</th>
+            <th>Очки</th>
+            <th>Пропущ.</th>
+            <th>Разница</th>
+          </tr>
+        </thead>
+        <tbody id="standingsBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- LOGIN MODAL -->
+<div class="modal-bg" id="loginModal">
+  <div class="modal">
+    <h3>🔑 Вход организатора</h3>
+    <p class="muted" style="margin-bottom:12px;">Введите PIN-код для управления турниром.</p>
+    <input type="password" id="pinInput" placeholder="PIN-код" autocomplete="off" />
+    <div id="pinError" style="color:var(--danger); font-size:0.85rem; margin-top:6px;"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" id="cancelLoginBtn">Отмена</button>
+      <button class="btn btn-primary" id="confirmLoginBtn">Войти</button>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase SDK (compat) -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+  // === НАСТРОЙКИ ОНЛАЙН-РЕЖИМА ===
+  const FIREBASE_CONFIG = {
+    apiKey: "AIzaSyD-obv_-ephPhIkHf33ebYRc9ne4kOXlJA",
+    authDomain: "badminton-tver.firebaseapp.com",
+    databaseURL: "https://badminton-tver-default-rtdb.firebaseio.com",
+    projectId: "badminton-tver",
+    storageBucket: "badminton-tver.firebasestorage.app",
+    messagingSenderId: "419772615515",
+    appId: "1:419772615515:web:c8321fcfadc775febc287e"
+  };
+  const ADMIN_PIN = "1109";
+  const DB_PATH = "tournaments/americano-ab-2026";
+  const REG_PATH = DB_PATH + "/registrations";
+  const STORAGE_KEY = "badminton_americano_ab_state_v2";
+  const REG_STORAGE_KEY = "badminton_americano_ab_regs_v1";
+
+  const DEFAULT_A = ["Иванов", "Петров", "Сидоров", "Смирнов", "Кузнецов", "Попов", "Васильев", "Соколов"];
+  const DEFAULT_B = ["Новиков", "Фёдоров", "Морозов", "Волков", "Алексеев", "Лебедев", "Семёнов", "Егоров"];
+
+  let state = {
+    courts: 4,
+    points: 21,
+    registrationOpen: true,
+    leagueA: [],
+    leagueB: [],
+    rounds: [],
+    restCounts: {}
+  };
+
+  let registrations = {};
+  let isAdmin = false;
+  let currentFilter = "all";
+  let currentRegFilter = "all";
+  let selectedMyPlayerId = "";
+  let fbDb = null;
+  let isFirebaseActive = false;
+  let ignoreRemoteOnce = false;
+
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("admin") === ADMIN_PIN) {
+    isAdmin = true;
+  }
+
+  function applyRoleUI() {
+    document.body.classList.toggle("is-admin", isAdmin);
+    document.getElementById("roleBadge").textContent = isAdmin ? "👑 Организатор" : "👀 Режим зрителя";
+    document.getElementById("roleBadge").className = "status-badge " + (isAdmin ? "admin" : "");
+    document.getElementById("loginBtn").style.display = isAdmin ? "none" : "inline-flex";
+    renderAll();
+  }
+
+  function initFirebase() {
+    const isConfigured = FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.includes("ВАШ_");
+    const statusEl = document.getElementById("syncStatus");
+
+    // Сначала сразу показываем локальные данные, чтобы экран не был пустым
+    loadLocal();
+
+    if (!isConfigured || typeof firebase === "undefined") {
+      statusEl.textContent = "Локальный режим";
+      statusEl.className = "status-badge local";
+      return;
+    }
+
+    let gotResponse = false;
+    const timeoutId = setTimeout(() => {
+      if (!gotResponse) {
+        statusEl.textContent = "Локальный режим (нет ответа Firebase)";
+        statusEl.className = "status-badge local";
+      }
+    }, 6000);
+
+    try {
+      if (!firebase.apps.length) {
+        firebase.initializeApp(FIREBASE_CONFIG);
+      }
+      fbDb = firebase.database();
+      isFirebaseActive = true;
+      statusEl.textContent = "Подключение…";
+
+      fbDb.ref(DB_PATH).on(
+        "value",
+        (snap) => {
+          gotResponse = true;
+          clearTimeout(timeoutId);
+          statusEl.textContent = "● Онлайн";
+          statusEl.className = "status-badge online";
+          const val = snap.val();
+          if (val) {
+            if (ignoreRemoteOnce) { ignoreRemoteOnce = false; return; }
+            state = {
+              courts: val.courts || 4,
+              points: val.points || 21,
+              registrationOpen: val.registrationOpen !== false,
+              leagueA: Array.isArray(val.leagueA) ? val.leagueA : [],
+              leagueB: Array.isArray(val.leagueB) ? val.leagueB : [],
+              rounds: Array.isArray(val.rounds) ? val.rounds : [],
+              restCounts: val.restCounts || {}
+            };
+            registrations = val.registrations || {};
+            saveLocalOnly();
+            renderAll();
+          } else if (isAdmin) {
+            saveState();
+          }
+        },
+        (err) => {
+          gotResponse = true;
+          clearTimeout(timeoutId);
+          console.error("Firebase error:", err);
+          statusEl.textContent = "Ошибка доступа Firebase";
+          statusEl.className = "status-badge local";
+        }
+      );
+    } catch (e) {
+      gotResponse = true;
+      clearTimeout(timeoutId);
+      console.error("Firebase init error:", e);
+      statusEl.textContent = "Локальный режим";
+      statusEl.className = "status-badge local";
+    }
+  }
+
+  function loadLocal() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") state = parsed;
+      } else {
+        fillTest(false);
+      }
+      if (state.registrationOpen === undefined) state.registrationOpen = true;
+      if (!Array.isArray(state.leagueA)) state.leagueA = [];
+      if (!Array.isArray(state.leagueB)) state.leagueB = [];
+      if (!Array.isArray(state.rounds)) state.rounds = [];
+      if (!state.restCounts) state.restCounts = {};
+
+      const rawReg = localStorage.getItem(REG_STORAGE_KEY);
+      if (rawReg) registrations = JSON.parse(rawReg) || {};
+    } catch (e) {
+      fillTest(false);
+    }
+    renderAll();
+  }
+
+  function saveLocalOnly() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(REG_STORAGE_KEY, JSON.stringify(registrations));
+    } catch (e) {}
+  }
+
+  function saveState() {
+    saveLocalOnly();
+    if (isFirebaseActive && fbDb && isAdmin) {
+      ignoreRemoteOnce = true;
+      fbDb.ref(DB_PATH).update({
+        courts: state.courts,
+        points: state.points,
+        registrationOpen: state.registrationOpen,
+        leagueA: state.leagueA,
+        leagueB: state.leagueB,
+        rounds: state.rounds,
+        restCounts: state.restCounts
+      }).catch((err) => {
+        console.error("Firebase save error:", err);
+      });
+    }
+  }
+
+  function showRegAlert(text, isOk = true) {
+    const el = document.getElementById("regAlert");
+    el.textContent = text;
+    el.className = "alert-msg " + (isOk ? "ok" : "err");
+    setTimeout(() => { el.className = "alert-msg"; }, 4500);
+  }
+
+  function submitRegistration() {
+    if (!state.registrationOpen) {
+      showRegAlert("Регистрация закрыта организатором.", false);
+      return;
+    }
+    const fio = document.getElementById("regFio").value.trim();
+    const contact = document.getElementById("regContact").value.trim();
+    if (!fio || fio.length < 3) {
+      showRegAlert("Пожалуйста, введите фамилию и имя.", false);
+      return;
+    }
+
+    const exists = Object.values(registrations).some(
+      r => r.name.toLowerCase() === fio.toLowerCase() && r.status !== "rejected"
+    );
+    if (exists) {
+      showRegAlert("Заявка с таким ФИО уже существует.", false);
+      return;
+    }
+
+    const regObj = {
+      name: fio,
+      contact: contact,
+      status: "pending",
+      createdAt: Date.now(),
+      playerId: null
+    };
+
+    if (isFirebaseActive && fbDb) {
+      fbDb.ref(REG_PATH).push(regObj)
+        .then(() => {
+          document.getElementById("regFio").value = "";
+          document.getElementById("regContact").value = "";
+          showRegAlert("Заявка успешно отправлена! Ожидайте подтверждения организатора.", true);
+        })
+        .catch(() => showRegAlert("Не удалось отправить заявку. Проверьте интернет или правила Firebase.", false));
+    } else {
+      const key = "reg_" + Date.now();
+      registrations[key] = regObj;
+      saveLocalOnly();
+      document.getElementById("regFio").value = "";
+      document.getElementById("regContact").value = "";
+      showRegAlert("Заявка сохранена локально.", true);
+      renderRegistrations();
+    }
+  }
+
+  function setRegStatus(key, newStatus) {
+    if (!isAdmin) return;
+    const reg = registrations[key];
+    if (!reg) return;
+
+    if (reg.playerId) {
+      state.leagueA = state.leagueA.filter(p => p.id !== reg.playerId);
+      state.leagueB = state.leagueB.filter(p => p.id !== reg.playerId);
+      reg.playerId = null;
+    }
+
+    if (newStatus === "leagueA" || newStatus === "leagueB") {
+      const targetLeague = newStatus === "leagueA" ? state.leagueA : state.leagueB;
+      if (targetLeague.length >= 15) {
+        alert("В выбранной лиге уже максимум 15 игроков.");
+        return;
+      }
+      const prefix = newStatus === "leagueA" ? "A" : "B";
+      const newId = prefix + Date.now() + Math.floor(Math.random() * 100);
+      targetLeague.push({ id: newId, name: reg.name });
+      reg.playerId = newId;
+    }
+
+    reg.status = newStatus;
+    saveState();
+
+    if (isFirebaseActive && fbDb) {
+      fbDb.ref(REG_PATH + "/" + key).set(reg).catch(() => {});
+    }
+    renderAll();
+  }
+
+  function deleteReg(key) {
+    if (!isAdmin) return;
+    if (!confirm("Удалить эту заявку?")) return;
+    delete registrations[key];
+    saveLocalOnly();
+    if (isFirebaseActive && fbDb) {
+      fbDb.ref(REG_PATH + "/" + key).remove().catch(() => {});
+    }
+    renderRegistrations();
+  }
+
+  function exportRegistrationsJSON() {
+    if (!isAdmin) return;
+    const blob = new Blob([JSON.stringify(registrations, null, 2)], { type: "application/json;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "registrations_backup.json";
+    a.click();
+  }
+
+  function exportRegistrationsCSV() {
+    if (!isAdmin) return;
+    const statusLabels = {
+      pending: "На рассмотрении",
+      leagueA: "В составе (Лига A)",
+      leagueB: "В составе (Лига B)",
+      reserve: "Резерв",
+      rejected: "Отказ"
+    };
+    const entries = Object.values(registrations).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+    const lines = ["№;ФИО;Контакт;Статус"];
+    entries.forEach((r, i) => {
+      const name = String(r.name || "").replace(/;/g, ",");
+      const contact = String(r.contact || "").replace(/;/g, ",");
+      const st = statusLabels[r.status] || "На рассмотрении";
+      lines.push(`${i + 1};${name};${contact};${st}`);
+    });
+    const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "registrations.csv";
+    a.click();
+  }
+
+  function handleImportRegistrationsFile(event) {
+    if (!isAdmin) return;
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          alert("Неверный формат файла. Нужен JSON, выгруженный из этой программы.");
+          return;
+        }
+        const count = Object.keys(parsed).length;
+        if (!confirm(`Импортировать ${count} заявок? Текущий список заявок будет заменён.`)) return;
+
+        registrations = parsed;
+        saveLocalOnly();
+        if (isFirebaseActive && fbDb) {
+          fbDb.ref(REG_PATH).set(registrations)
+            .then(() => {
+              renderRegistrations();
+              alert("Список заявок успешно импортирован и синхронизирован!");
+            })
+            .catch(() => alert("Не удалось сохранить импорт в Firebase."));
+        } else {
+          renderRegistrations();
+          alert("Список заявок успешно импортирован локально!");
+        }
+      } catch (err) {
+        alert("Ошибка чтения файла JSON. Проверьте файл.");
+      } finally {
+        event.target.value = "";
+      }
+    };
+    reader.readAsText(file, "UTF-8");
+  }
+
+  function fillTest(shouldSave = true) {
+    state.leagueA = DEFAULT_A.map((n, i) => ({ id: "A" + (i + 1), name: n }));
+    state.leagueB = DEFAULT_B.map((n, i) => ({ id: "B" + (i + 1), name: n }));
+    state.rounds = [];
+    state.restCounts = {};
+    if (shouldSave) { saveState(); renderAll(); }
+  }
+
+  function addPlayer(league) {
+    if (!isAdmin) return;
+    const input = document.getElementById(league === "A" ? "inputA" : "inputB");
+    const name = input.value.trim();
+    if (!name) return;
+    const list = league === "A" ? state.leagueA : state.leagueB;
+    if (list.length >= 15) { alert("Максимум 15 игроков в лиге."); return; }
+    list.push({ id: league + Date.now() + Math.floor(Math.random() * 100), name });
+    input.value = "";
+    saveState();
+    renderAll();
+  }
+
+  function removePlayer(league, id) {
+    if (!isAdmin) return;
+    if (league === "A") state.leagueA = state.leagueA.filter(p => p.id !== id);
+    else state.leagueB = state.leagueB.filter(p => p.id !== id);
+    if (selectedMyPlayerId === id) selectedMyPlayerId = "";
+    saveState();
+    renderAll();
+  }
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function buildHistoryMaps() {
+    const partners = {};
+    const opponents = {};
+    const inc = (map, id1, id2) => {
+      const key = id1 < id2 ? `${id1}|${id2}` : `${id2}|${id1}`;
+      map[key] = (map[key] || 0) + 1;
+    };
+    state.rounds.forEach(r => {
+      r.matches.forEach(m => {
+        if (m.t1 && m.t1.length === 2) inc(partners, m.t1[0].id, m.t1[1].id);
+        if (m.t2 && m.t2.length === 2) inc(partners, m.t2[0].id, m.t2[1].id);
+        if (m.t1 && m.t2) {
+          m.t1.forEach(p1 => {
+            m.t2.forEach(p2 => inc(opponents, p1.id, p2.id));
+          });
+        }
+      });
+    });
+    return { partners, opponents };
+  }
+
+  function getCount(map, id1, id2) {
+    const key = id1 < id2 ? `${id1}|${id2}` : `${id2}|${id1}`;
+    return map[key] || 0;
+  }
+
+  function generateNextRound() {
+    if (!isAdmin) return;
+    const pairsMax = Math.min(state.leagueA.length, state.leagueB.length);
+    const maxMatchesByPlayers = Math.floor(pairsMax / 2);
+    if (maxMatchesByPlayers < 1) {
+      alert("Нужно минимум по 2 игрока в каждой лиге.");
+      return;
+    }
+    const matchesCount = Math.min(state.courts, maxMatchesByPlayers);
+    const playersNeededPerLeague = matchesCount * 2;
+
+    const sortByRest = (list) => list.slice().sort((p1, p2) => {
+      const r1 = state.restCounts[p1.id] || 0;
+      const r2 = state.restCounts[p2.id] || 0;
+      if (r2 !== r1) return r2 - r1;
+      return Math.random() - 0.5;
+    });
+
+    const sortedA = sortByRest(state.leagueA);
