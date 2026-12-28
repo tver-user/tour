@@ -310,7 +310,22 @@
       header { padding: 18px 16px; }
       header h1 { font-size: 1.18rem; }
       .card { padding: 16px; }
-      .tab-btn { min-width: 110px; font-size: 0.82rem; padding: 10px 8px; }
+
+      .tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        overflow-x: visible;
+      }
+      .tab-btn {
+        min-width: 0;
+        width: 100%;
+        font-size: 0.82rem;
+        padding: 10px 6px;
+        white-space: normal;
+        line-height: 1.25;
+        text-align: center;
+      }
     }
   </style>
 </head>
