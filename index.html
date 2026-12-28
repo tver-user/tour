@@ -10,10 +10,7 @@
   <style>
     :root {
       --bg: #f1f5f9;
-      --bg-gradient: radial-gradient(circle at 0% 0%, #e0f2fe 0%, transparent 45%),
-                     radial-gradient(circle at 100% 0%, #ede9fe 0%, transparent 40%),
-                     #f1f5f9;
-      --card: #ffffff;
+      --card: rgba(255, 255, 255, 0.90);
       --text: #0f172a;
       --muted: #64748b;
       --primary: #2563eb;
@@ -32,7 +29,7 @@
       --danger-bg: #fee2e2;
       --border: #e2e8f0;
       --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-      --shadow-md: 0 8px 24px -8px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 8px 24px -8px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.08);
       --radius: 16px;
       --radius-sm: 10px;
     }
@@ -45,8 +42,9 @@
     }
 
     body {
-      background: var(--bg-gradient);
-      background-attachment: fixed;
+      background:
+        linear-gradient(rgba(15, 23, 42, 0.35), rgba(15, 23, 42, 0.45)),
+        url("bg.jpeg") center center / cover no-repeat fixed;
       color: var(--text);
       padding: 20px 16px 48px;
       max-width: 1120px;
@@ -61,7 +59,8 @@
       align-items: center;
       gap: 16px;
       margin-bottom: 20px;
-      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #4c1d95 100%);
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.90) 0%, rgba(30, 58, 138, 0.88) 60%, rgba(76, 29, 149, 0.88) 100%);
+      backdrop-filter: blur(8px);
       color: #fff;
       padding: 22px 24px;
       border-radius: var(--radius);
@@ -93,7 +92,7 @@
 
     .tabs {
       display: flex; gap: 6px; margin-bottom: 20px;
-      background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(8px);
+      background: rgba(255, 255, 255, 0.86); backdrop-filter: blur(8px);
       padding: 6px; border-radius: 14px; border: 1px solid var(--border);
       box-shadow: var(--shadow-sm); overflow-x: auto;
     }
@@ -110,7 +109,9 @@
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
     .card {
-      background: var(--card); border: 1px solid var(--border);
+      background: var(--card);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.6);
       border-radius: var(--radius); padding: 20px; margin-bottom: 18px;
       box-shadow: var(--shadow-md);
     }
@@ -175,7 +176,7 @@
     .reg-list { display: flex; flex-direction: column; gap: 10px; }
     .reg-item {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 12px; padding: 12px 14px; background: #f8fafc;
+      gap: 12px; padding: 12px 14px; background: rgba(248, 250, 252, 0.92);
       border: 1px solid var(--border); border-radius: 12px;
     }
     .reg-info { display: flex; flex-direction: column; gap: 3px; }
@@ -216,7 +217,7 @@
     .player-list { list-style: none; display: flex; flex-direction: column; gap: 7px; max-height: 380px; overflow-y: auto; padding-right: 2px; }
     .player-item {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 9px 12px; background: #f8fafc; border-radius: 10px;
+      padding: 9px 12px; background: rgba(248, 250, 252, 0.92); border-radius: 10px;
       border: 1px solid var(--border); font-size: 0.94rem; transition: background 0.15s ease;
     }
     .player-item:hover { background: #f1f5f9; }
@@ -242,7 +243,7 @@
       margin-bottom: 16px;
       padding: 14px 18px;
       border-radius: 14px;
-      background: linear-gradient(135deg, #eff6ff 0%, #f5f3ff 100%);
+      background: linear-gradient(135deg, rgba(239, 246, 255, 0.95) 0%, rgba(245, 243, 255, 0.95) 100%);
       border: 1px solid #bfdbfe;
       color: #1e3a8a;
       font-size: 0.95rem;
@@ -254,7 +255,7 @@
     .round-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
     .round-header h2 { margin-bottom: 0; }
     .matches-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
-    .match-card { border: 1px solid var(--border); border-radius: 14px; padding: 14px; background: #f8fafc; transition: box-shadow 0.15s ease, border-color 0.15s ease; }
+    .match-card { border: 1px solid var(--border); border-radius: 14px; padding: 14px; background: rgba(248, 250, 252, 0.92); transition: box-shadow 0.15s ease, border-color 0.15s ease; }
     .match-card:hover { border-color: #cbd5e1; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05); }
     .match-card.highlighted { border-color: var(--primary); background: #eff6ff; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18); }
     .match-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
@@ -274,10 +275,10 @@
     .score-badge.done { background: #dcfce7; color: #166534; }
     .score-badge.balance { background: #fef3c7; color: #92400e; }
 
-    .rest-box { margin-top: 12px; font-size: 0.86rem; color: var(--muted); padding: 10px 14px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; }
+    .rest-box { margin-top: 12px; font-size: 0.86rem; color: var(--muted); padding: 10px 14px; background: rgba(248, 250, 252, 0.9); border: 1px dashed #cbd5e1; border-radius: 10px; }
     .rest-box.highlighted { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
 
-    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: #fff; }
     table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
     th, td { padding: 11px 12px; border-bottom: 1px solid var(--border); text-align: left; }
     th { background: #f8fafc; color: var(--muted); font-weight: 600; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.03em; }
@@ -591,7 +592,6 @@
     const isConfigured = FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.includes("ВАШ_");
     const statusEl = document.getElementById("syncStatus");
 
-    // Сначала сразу показываем локальные данные, чтобы экран не был пустым
     loadLocal();
 
     if (!isConfigured || typeof firebase === "undefined") {
