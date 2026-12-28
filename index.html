@@ -877,6 +877,32 @@
     return a;
   }
 
+  function buildHistoryMaps() {
+    const partners = {};
+    const opponents = {};
+    const inc = (map, id1, id2) => {
+      const key = id1 < id2 ? `${id1}|${id2}` : `${id2}|${id1}`;
+      map[key] = (map[key] || 0) + 1;
+    };
+    state.rounds.forEach(r => {
+      r.matches.forEach(m => {
+        if (m.t1 && m.t1.length === 2) inc(partners, m.t1[0].id, m.t1[1].id);
+        if (m.t2 && m.t2.length === 2) inc(partners, m.t2[0].id, m.t2[1].id);
+        if (m.t1 && m.t2) {
+          m.t1.forEach(p1 => {
+            m.t2.forEach(p2 => inc(opponents, p1.id, p2.id));
+          });
+        }
+      });
+    });
+    return { partners, opponents };
+  }
+
+  function getCount(map, id1, id2) {
+    const key = id1 < id2 ? `${id1}|${id2}` : `${id2}|${id1}`;
+    return map[key] || 0;
+  }
+
   function generateNextRound() {
     if (!isAdmin) return;
     const pairsMax = Math.min(state.leagueA.length, state.leagueB.length);
@@ -898,8 +924,8 @@
     const sortedA = sortByRest(state.leagueA);
     const sortedB = sortByRest(state.leagueB);
 
-    const activeA = shuffle(sortedA.slice(0, playersNeededPerLeague));
-    const activeB = shuffle(sortedB.slice(0, playersNeededPerLeague));
+    const poolA = sortedA.slice(0, playersNeededPerLeague);
+    const poolB = sortedB.slice(0, playersNeededPerLeague);
     const restingA = sortedA.slice(playersNeededPerLeague);
     const restingB = sortedB.slice(playersNeededPerLeague);
 
@@ -907,20 +933,55 @@
       state.restCounts[p.id] = (state.restCounts[p.id] || 0) + 1;
     });
 
-    const matches = [];
-    for (let i = 0; i < matchesCount; i++) {
-      matches.push({
-        court: i + 1,
-        t1: [activeA[i * 2], activeB[i * 2]],
-        t2: [activeA[i * 2 + 1], activeB[i * 2 + 1]],
-        s1: "",
-        s2: ""
-      });
+    const { partners, opponents } = buildHistoryMaps();
+
+    let bestMatches = null;
+    let bestScore = Infinity;
+    const ATTEMPTS = 400;
+
+    for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+      const candA = shuffle(poolA);
+      const candB = shuffle(poolB);
+      let penalty = 0;
+      const matches = [];
+
+      for (let i = 0; i < matchesCount; i++) {
+        const t1a = candA[i * 2];
+        const t1b = candB[i * 2];
+        const t2a = candA[i * 2 + 1];
+        const t2b = candB[i * 2 + 1];
+
+        // Штраф за повтор партнёров (главный приоритет)
+        const p1 = getCount(partners, t1a.id, t1b.id);
+        const p2 = getCount(partners, t2a.id, t2b.id);
+        penalty += (p1 * p1 * 100) + (p2 * p2 * 100);
+
+        // Штраф за повтор соперников
+        const o1 = getCount(opponents, t1a.id, t2a.id);
+        const o2 = getCount(opponents, t1a.id, t2b.id);
+        const o3 = getCount(opponents, t1b.id, t2a.id);
+        const o4 = getCount(opponents, t1b.id, t2b.id);
+        penalty += (o1 * o1 * 30) + (o2 * o2 * 30) + (o3 * o3 * 30) + (o4 * o4 * 30);
+
+        matches.push({
+          court: i + 1,
+          t1: [t1a, t1b],
+          t2: [t2a, t2b],
+          s1: "",
+          s2: ""
+        });
+      }
+
+      if (penalty < bestScore) {
+        bestScore = penalty;
+        bestMatches = matches;
+        if (bestScore === 0) break; // Идеальный тур без единого повтора
+      }
     }
 
     state.rounds.push({
       num: state.rounds.length + 1,
-      matches,
+      matches: bestMatches,
       resting: restingA.concat(restingB).map(p => p.name)
     });
 
