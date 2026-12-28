@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Бадминтон Американо A+B</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --accent-a: #0284c7;
+      --accent-b: #7c3aed;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --border: #e2e8f0;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 16px; max-width: 1100px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; background: var(--card); padding: 16px 20px; border-radius: var(--radius); border: 1px solid var(--border); }
+    header h1 { font-size: 1.35rem; font-weight: 700; }
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .status-badge { font-size: 0.8rem; padding: 4px 10px; border-radius: 999px; font-weight: 600; background: #e2e8f0; color: #334155; }
+    .status-badge.online { background: #dcfce7; color: #166534; }
+    .status-badge.local { background: #fef3c7; color: #92400e; }
+    .status-badge.admin { background: #dbeafe; color: #1e40af; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab-btn { padding: 10px 18px; border: 1px solid var(--border); background: var(--card); border-radius: var(--radius); cursor: pointer; font-weight: 600; color: var(--muted); transition: all .15s; }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
+    .card h2 { font-size: 1.05rem; margin-bottom: 12px; }
+    .btn { padding: 8px 14px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: opacity .15s; }
+    .btn:hover { opacity: 0.9; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 5px 10px; font-size: 0.8rem; }
+    .courts-row, .points-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+    .pill-btn { padding: 8px 14px; border: 1px solid var(--border); background: #f8fafc; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    .pill-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+    .league-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .badge-a { background: #e0f2fe; color: var(--accent-a); padding: 2px 8px; border-radius: 6px; font-weight: 700; font-size: 0.8rem; }
+    .badge-b { background: #f3e8ff; color: var(--accent-b); padding: 2px 8px; border-radius: 6px; font-weight: 700; font-size: 0.8rem; }
+    .input-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    input[type="text"], input[type="number"], input[type="password"], textarea {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.92rem;
+    }
+    .player-list { list-style: none; display: flex; flex-direction: column; gap: 6px; max-height: 360px; overflow-y: auto; }
+    .player-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: #f8fafc; border-radius: 8px; border: 1px solid var(--border); }
+    .round-card { margin-bottom: 18px; }
+    .round-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .matches-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+    .match-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: #f8fafc; }
+    .match-top { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); margin-bottom: 8px; font-weight: 600; }
+    .team-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .team-names { font-weight: 600; font-size: 0.92rem; }
+    .score-input { width: 64px !important; text-align: center; font-weight: 700; font-size: 1rem !important; }
+    .rest-box { margin-top: 8px; font-size: 0.85rem; color: var(--muted); padding: 8px; background: #f1f5f9; border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f8fafc; color: var(--muted); font-weight: 600; }
+    .top-1 { background: #fef9c3; }
+    .top-2 { background: #f1f5f9; }
+    .top-3 { background: #ffedd5; }
+    .admin-only { display: none; }
+    body.is-admin .admin-only { display: inline-flex; }
+    body.is-admin .admin-only-block { display: block; }
+    .admin-only-block { display: none; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.45); display: none; align-items: center; justify-content: center; z-index: 100; }
+    .modal-bg.open { display: flex; }
+    .modal { background: #fff; padding: 20px; border-radius: 12px; width: 92%; max-width: 360px; }
+    .modal h3 { margin-bottom: 10px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+    .score-badge { font-size: 0.72rem; padding: 2px 6px; border-radius: 4px; background: #e2e8f0; color: #334155; }
+    .score-badge.done { background: #dcfce7; color: #166534; }
+    .score-badge.balance { background: #fef3c7; color: #92400e; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🏸 Бадминтон Американо A+B</h1>
+    <div style="display:flex; gap:6px; margin-top:4px; flex-wrap:wrap;">
+      <span id="syncStatus" class="status-badge local">Подключение…</span>
+      <span id="roleBadge" class="status-badge">Режим зрителя</span>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-outline btn-sm admin-only" id="copyViewerBtn">🔗 Ссылка для зрителей</button>
+    <button class="btn btn-primary btn-sm" id="loginBtn">🔑 Вход организатора</button>
+    <button class="btn btn-outline btn-sm admin-only" id="logoutBtn">Выйти</button>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" data-tab="setup">Настройки и игроки</button>
+  <button class="tab-btn" data-tab="matches">Сетка и матчи</button>
+  <button class="tab-btn" data-tab="standings">Рейтинг</button>
+</div>
+
+<!-- SETUP PANEL -->
+<section id="panel-setup" class="panel active">
+  <div class="card">
+    <h2>Параметры турнира</h2>
+    <div style="margin-bottom:12px;">
+      <div class="muted" style="margin-bottom:6px;">Количество кортов (1–7):</div>
+      <div class="courts-row" id="courtsSelector"></div>
+      <div class="muted" id="courtsInfo"></div>
+    </div>
+    <div>
+      <div class="muted" style="margin-bottom:6px;">Формат гейма (очков для победы):</div>
+      <div class="points-row">
+        <button class="pill-btn" data-points="15" id="pts15Btn">До 15 очков</button>
+        <button class="pill-btn" data-points="21" id="pts21Btn">До 21 очка</button>
+        <input type="number" id="customPoints" min="5" max="99" style="width:90px;" title="Своё значение" />
+      </div>
+    </div>
+    <div class="admin-only" style="gap:8px; margin-top:12px; flex-wrap:wrap;">
+      <button class="btn btn-primary" id="fillTestBtn">Заполнить тест (8+8)</button>
+      <button class="btn btn-success" id="startTourBtn">Сгенерировать 1-й тур</button>
+      <button class="btn btn-danger" id="resetTourBtn">Сбросить турнир</button>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="league-header">
+        <h2>Лига A <span class="badge-a" id="countA">0 / 15</span></h2>
+      </div>
+      <div class="admin-only-block">
+        <div class="input-row">
+          <input type="text" id="inputA" placeholder="Фамилия игрока Лиги A" />
+          <button class="btn btn-primary" id="addABtn">Добавить</button>
+        </div>
+      </div>
+      <ul class="player-list" id="listA"></ul>
+    </div>
+
+    <div class="card">
+      <div class="league-header">
+        <h2>Лига B <span class="badge-b" id="countB">0 / 15</span></h2>
+      </div>
+      <div class="admin-only-block">
+        <div class="input-row">
+          <input type="text" id="inputB" placeholder="Фамилия игрока Лиги B" />
+          <button class="btn btn-primary" id="addBBtn">Добавить</button>
+        </div>
+      </div>
+      <ul class="player-list" id="listB"></ul>
+    </div>
+  </div>
+</section>
+
+<!-- MATCHES PANEL -->
+<section id="panel-matches" class="panel">
+  <div class="card" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+    <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+      <span class="muted">Лимит очков: <strong id="headerPointsLabel">21</strong></span>
+      <span class="muted">Кортов: <strong id="headerCourtsLabel">4</strong></span>
+    </div>
+    <div class="admin-only" style="gap:8px; flex-wrap:wrap;">
+      <button class="btn btn-outline btn-sm" id="quickPts15">До 15</button>
+      <button class="btn btn-outline btn-sm" id="quickPts21">До 21</button>
+      <button class="btn btn-success" id="nextRoundBtn">+ Следующий тур</button>
+    </div>
+  </div>
+  <div id="roundsContainer"></div>
+</section>
+
+<!-- STANDINGS PANEL -->
+<section id="panel-standings" class="panel">
+  <div class="card">
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="pill-btn active" data-filter="all">Все игроки</button>
+        <button class="pill-btn" data-filter="A">Лига A</button>
+        <button class="pill-btn" data-filter="B">Лига B</button>
+      </div>
+      <button class="btn btn-outline btn-sm" id="exportCsvBtn">Экспорт CSV</button>
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Игрок</th>
+            <th>Лига</th>
+            <th>Игр</th>
+            <th>Побед</th>
+            <th>Очки</th>
+            <th>Пропущ.</th>
+            <th>Разница</th>
+          </tr>
+        </thead>
+        <tbody id="standingsBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- LOGIN MODAL -->
+<div class="modal-bg" id="loginModal">
+  <div class="modal">
+    <h3>Вход организатора</h3>
+    <p class="muted" style="margin-bottom:10px;">Введите PIN-код для управления турниром (по умолчанию: <strong>1234</strong>).</p>
+    <input type="password" id="pinInput" placeholder="PIN-код" />
+    <div id="pinError" style="color:var(--danger); font-size:0.85rem; margin-top:6px;"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" id="cancelLoginBtn">Отмена</button>
+      <button class="btn btn-primary" id="confirmLoginBtn">Войти</button>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase SDK (compat) -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+  // === НАСТРОЙКИ ОНЛАЙН-РЕЖИМА ===
+  const FIREBASE_CONFIG = {
+    apiKey: "AIzaSyD-obv_-ephPhIkHf33ebYRc9ne4kOXlJA",
+    authDomain: "badminton-tver.firebaseapp.com",
+    databaseURL: "https://badminton-tver-default-rtdb.firebaseio.com",
+    projectId: "badminton-tver",
+    storageBucket: "badminton-tver.firebasestorage.app",
+    messagingSenderId: "419772615515",
+    appId: "1:419772615515:web:c8321fcfadc775febc287e"
+  };
+  const ADMIN_PIN = "1234"; // При желании смените на свой PIN-код
+  const DB_PATH = "tournaments/americano-ab-2026";
+  const STORAGE_KEY = "badminton_americano_ab_state_v2";
+
+  const DEFAULT_A = ["Иванов", "Петров", "Сидоров", "Смирнов", "Кузнецов", "Попов", "Васильев", "Соколов"];
+  const DEFAULT_B = ["Новиков", "Фёдоров", "Морозов", "Волков", "Алексеев", "Лебедев", "Семёнов", "Егоров"];
+
+  let state = {
+    courts: 4,
+    points: 21,
+    leagueA: [],
+    leagueB: [],
+    rounds: [],
+    restCounts: {}
+  };
+
+  let isAdmin = false;
+  let currentFilter = "all";
+  let fbDb = null;
+  let isFirebaseActive = false;
+  let ignoreRemoteOnce = false;
+
+  // Проверяем URL на ?admin=1234
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("admin") === ADMIN_PIN) {
+    isAdmin = true;
+  }
+
+  function applyRoleUI() {
+    document.body.classList.toggle("is-admin", isAdmin);
+    document.getElementById("roleBadge").textContent = isAdmin ? "Организатор" : "Режим зрителя";
+    document.getElementById("roleBadge").className = "status-badge " + (isAdmin ? "admin" : "");
+    document.getElementById("loginBtn").style.display = isAdmin ? "none" : "inline-flex";
+    renderAll();
+  }
+
+  function initFirebase() {
+    const isConfigured = FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.includes("ВАШ_");
+    const statusEl = document.getElementById("syncStatus");
+    if (!isConfigured || typeof firebase === "undefined") {
+      statusEl.textContent = "Локальный режим";
+      statusEl.className = "status-badge local";
+      loadLocal();
+      return;
+    }
+    try {
+      firebase.initializeApp(FIREBASE_CONFIG);
+      fbDb = firebase.database();
+      isFirebaseActive = true;
+      statusEl.textContent = "Подключение…";
+      fbDb.ref(DB_PATH).on("value", (snap) => {
+        statusEl.textContent = "Онлайн (синхронизировано)";
+        statusEl.className = "status-badge online";
+        const val = snap.val();
+        if (val) {
+          if (ignoreRemoteOnce) { ignoreRemoteOnce = false; return; }
+          state = {
+            courts: val.courts || 4,
+            points: val.points || 21,
+            leagueA: val.leagueA || [],
+            leagueB: val.leagueB || [],
+            rounds: val.rounds || [],
+            restCounts: val.restCounts || {}
+          };
+          saveLocalOnly();
+          renderAll();
+        } else if (isAdmin) {
+          loadLocal();
+          saveState();
+        }
+      });
+    } catch (e) {
+      statusEl.textContent = "Локальный режим (ошибка Firebase)";
+      statusEl.className = "status-badge local";
+      loadLocal();
+    }
+  }
+
+  function loadLocal() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        state = JSON.parse(raw);
+      } else {
+        fillTest(false);
+      }
+    } catch (e) {
+      fillTest(false);
+    }
+    renderAll();
+  }
+
+  function saveLocalOnly() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function saveState() {
+    saveLocalOnly();
+    if (isFirebaseActive && fbDb && isAdmin) {
+      ignoreRemoteOnce = true;
+      fbDb.ref(DB_PATH).set(state).catch(() => {});
+    }
+  }
+
+  function fillTest(shouldSave = true) {
+    state.leagueA = DEFAULT_A.map((n, i) => ({ id: "A" + (i + 1), name: n }));
+    state.leagueB = DEFAULT_B.map((n, i) => ({ id: "B" + (i + 1), name: n }));
+    state.rounds = [];
+    state.restCounts = {};
+    if (shouldSave) { saveState(); renderAll(); }
+  }
+
+  function addPlayer(league) {
+    if (!isAdmin) return;
+    const input = document.getElementById(league === "A" ? "inputA" : "inputB");
+    const name = input.value.trim();
+    if (!name) return;
+    const list = league === "A" ? state.leagueA : state.leagueB;
+    if (list.length >= 15) { alert("Максимум 15 игроков в лиге."); return; }
+    list.push({ id: league + Date.now() + Math.floor(Math.random()*100), name });
+    input.value = "";
+    saveState();
+    renderAll();
+  }
+
+  function removePlayer(league, id) {
+    if (!isAdmin) return;
+    if (league === "A") state.leagueA = state.leagueA.filter(p => p.id !== id);
+    else state.leagueB = state.leagueB.filter(p => p.id !== id);
+    saveState();
+    renderAll();
+  }
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function generateNextRound() {
+    if (!isAdmin) return;
+    const pairsMax = Math.min(state.leagueA.length, state.leagueB.length);
+    const maxMatchesByPlayers = Math.floor(pairsMax / 2);
+    if (maxMatchesByPlayers < 1) {
+      alert("Нужно минимум по 2 игрока в каждой лиге.");
+      return;
+    }
+    const matchesCount = Math.min(state.courts, maxMatchesByPlayers);
+    const playersNeededPerLeague = matchesCount * 2;
+
+    const sortByRest = (list) => list.slice().sort((p1, p2) => {
+      const r1 = state.restCounts[p1.id] || 0;
+      const r2 = state.restCounts[p2.id] || 0;
+      if (r2 !== r1) return r2 - r1;
+      return Math.random() - 0.5;
+    });
+
+    const sortedA = sortByRest(state.leagueA);
+    const sortedB = sortByRest(state.leagueB);
+
+    const activeA = shuffle(sortedA.slice(0, playersNeededPerLeague));
+    const activeB = shuffle(sortedB.slice(0, playersNeededPerLeague));
+    const restingA = sortedA.slice(playersNeededPerLeague);
+    const restingB = sortedB.slice(playersNeededPerLeague);
+
+    restingA.concat(restingB).forEach(p => {
+      state.restCounts[p.id] = (state.restCounts[p.id] || 0) + 1;
+    });
+
+    const matches = [];
+    for (let i = 0; i < matchesCount; i++) {
+      matches.push({
+        court: i + 1,
+        t1: [activeA[i*2], activeB[i*2]],
+        t2: [activeA[i*2 + 1], activeB[i*2 + 1]],
+        s1: "",
+        s2: ""
+      });
+    }
+
+    state.rounds.push({
+      num: state.rounds.length + 1,
+      matches,
+      resting: restingA.concat(restingB).map(p => p.name)
+    });
+
+    saveState();
+    renderAll();
+    switchTab("matches");
+  }
+
+  function updateScore(roundIdx, matchIdx, team, rawVal) {
+    if (!isAdmin) return;
+    const m = state.rounds[roundIdx].matches[matchIdx];
+    const val = rawVal === "" ? "" : Math.max(0, parseInt(rawVal, 10) || 0);
+    if (team === 1) {
+      m.s1 = val;
+      if (val !== "" && val < state.points && m.s2 === "") m.s2 = state.points;
+    } else {
+      m.s2 = val;
+      if (val !== "" && val < state.points && m.s1 === "") m.s1 = state.points;
+    }
+    saveState();
+    renderStandings();
+    const badge = document.getElementById(`badge-${roundIdx}-${matchIdx}`);
+    if (badge) updateMatchBadge(badge, m);
+    const otherInput = document.getElementById(`score-${roundIdx}-${matchIdx}-${team === 1 ? 2 : 1}`);
+    if (otherInput) otherInput.value = team === 1 ? m.s2 : m.s1;
+  }
+
+  function updateMatchBadge(el, m) {
+    if (m.s1 === "" || m.s2 === "") {
+      el.textContent = "Идёт игра";
+      el.className = "score-badge";
+    } else if (m.s1 >= state.points && m.s2 >= state.points && Math.abs(m.s1 - m.s2) <= 2) {
+      el.textContent = "Баланс";
+      el.className = "score-badge balance";
+    } else {
+      el.textContent = "Завершён";
+      el.className = "score-badge done";
+    }
+  }
+
+  function renderCourts() {
+    const box = document.getElementById("courtsSelector");
+    box.innerHTML = "";
+    for (let c = 1; c <= 7; c++) {
+      const btn = document.createElement("button");
+      btn.className = "pill-btn" + (state.courts === c ? " active" : "");
+      btn.textContent = c;
+      btn.disabled = !isAdmin;
+      btn.onclick = () => { state.courts = c; saveState(); renderAll(); };
+      box.appendChild(btn);
+    }
+    document.getElementById("courtsInfo").textContent = `${state.courts} корт(а/ов) = ${state.courts * 4} игроков одновременно`;
+    document.getElementById("headerCourtsLabel").textContent = state.courts;
+    document.getElementById("headerPointsLabel").textContent = state.points;
+    document.getElementById("pts15Btn").classList.toggle("active", state.points === 15);
+    document.getElementById("pts21Btn").classList.toggle("active", state.points === 21);
+    document.getElementById("customPoints").value = state.points;
+    document.getElementById("pts15Btn").disabled = !isAdmin;
+    document.getElementById("pts21Btn").disabled = !isAdmin;
+    document.getElementById("customPoints").disabled = !isAdmin;
+  }
+
+  function renderPlayers() {
+    ["A", "B"].forEach(lg => {
+      const list = lg === "A" ? state.leagueA : state.leagueB;
+      document.getElementById("count" + lg).textContent = `${list.length} / 15`;
+      const ul = document.getElementById("list" + lg);
+      ul.innerHTML = "";
+      list.forEach((p, idx) => {
+        const li = document.createElement("li");
+        li.className = "player-item";
+        li.innerHTML = `<span><strong>${idx + 1}.</strong> ${p.name}</span>`;
+        if (isAdmin) {
+          const del = document.createElement("button");
+          del.className = "btn btn-outline btn-sm";
+          del.textContent = "✕";
+          del.onclick = () => removePlayer(lg, p.id);
+          li.appendChild(del);
+        }
+        ul.appendChild(li);
+      });
+    });
+  }
+
+  function renderRounds() {
+    const container = document.getElementById("roundsContainer");
+    container.innerHTML = "";
+    if (!state.rounds.length) {
+      container.innerHTML = `<div class="card muted">Туры ещё не созданы. ${isAdmin ? "Нажмите «Сгенерировать 1-й тур» на вкладке настроек." : "Ожидайте начала турнира организатором."}</div>`;
+      return;
+    }
+    state.rounds.slice().reverse().forEach((round) => {
+      const rIdx = round.num - 1;
+      const card = document.createElement("div");
+      card.className = "card round-card";
+      card.innerHTML = `<div class="round-header"><h2>Тур ${round.num}</h2></div>`;
+      const grid = document.createElement("div");
+      grid.className = "matches-grid";
+      round.matches.forEach((m, mIdx) => {
+        const mc = document.createElement("div");
+        mc.className = "match-card";
+        const dis = isAdmin ? "" : "disabled";
+        mc.innerHTML = `
+          <div class="match-top">
+            <span>Корт ${m.court}</span>
+            <span id="badge-${rIdx}-${mIdx}" class="score-badge">Идёт игра</span>
+          </div>
+          <div class="team-row">
+            <span class="team-names">${m.t1[0].name} + ${m.t1[1].name}</span>
+            <input type="number" id="score-${rIdx}-${mIdx}-1" class="score-input" value="${m.s1}" ${dis} />
+          </div>
+          <div class="team-row">
+            <span class="team-names">${m.t2[0].name} + ${m.t2[1].name}</span>
+            <input type="number" id="score-${rIdx}-${mIdx}-2" class="score-input" value="${m.s2}" ${dis} />
+          </div>
+        `;
+        const b = mc.querySelector(`#badge-${rIdx}-${mIdx}`);
+        updateMatchBadge(b, m);
+        if (isAdmin) {
+          mc.querySelector(`#score-${rIdx}-${mIdx}-1`).addEventListener("change", (e) => updateScore(rIdx, mIdx, 1, e.target.value));
+          mc.querySelector(`#score-${rIdx}-${mIdx}-2`).addEventListener("change", (e) => updateScore(rIdx, mIdx, 2, e.target.value));
+        }
+        grid.appendChild(mc);
+      });
+      card.appendChild(grid);
+      if (round.resting && round.resting.length) {
+        const rest = document.createElement("div");
+        rest.className = "rest-box";
+        rest.textContent = "Отдых: " + round.resting.join(", ");
+        card.appendChild(rest);
+      }
+      container.appendChild(card);
+    });
+  }
+
+  function computeStandings() {
+    const map = {};
+    state.leagueA.forEach(p => map[p.id] = { id: p.id, name: p.name, league: "A", games: 0, wins: 0, pf: 0, pa: 0 });
+    state.leagueB.forEach(p => map[p.id] = { id: p.id, name: p.name, league: "B", games: 0, wins: 0, pf: 0, pa: 0 });
+    state.rounds.forEach(r => r.matches.forEach(m => {
+      if (m.s1 === "" || m.s2 === "") return;
+      const s1 = Number(m.s1), s2 = Number(m.s2);
+      m.t1.forEach(p => { if (map[p.id]) { map[p.id].games++; map[p.id].pf += s1; map[p.id].pa += s2; if (s1 > s2) map[p.id].wins++; } });
+      m.t2.forEach(p => { if (map[p.id]) { map[p.id].games++; map[p.id].pf += s2; map[p.id].pa += s1; if (s2 > s1) map[p.id].wins++; } });
+    }));
+    return Object.values(map).sort((a, b) => (b.pf - a.pf) || ((b.pf - b.pa) - (a.pf - a.pa)) || (b.wins - a.wins));
+  }
+
+  function renderStandings() {
+    const rows = computeStandings().filter(r => currentFilter === "all" || r.league === currentFilter);
+    const tbody = document.getElementById("standingsBody");
+    tbody.innerHTML = "";
+    rows.forEach((r, i) => {
+      const tr = document.createElement("tr");
+      if (i === 0) tr.className = "top-1";
+      else if (i === 1) tr.className = "top-2";
+      else if (i === 2) tr.className = "top-3";
+      tr.innerHTML = `
+        <td><strong>${i + 1}</strong></td>
+        <td>${r.name}</td>
+        <td><span class="${r.league === "A" ? "badge-a" : "badge-b"}">${r.league}</span></td>
+        <td>${r.games}</td>
+        <td>${r.wins}</td>
+        <td><strong>${r.pf}</strong></td>
+        <td>${r.pa}</td>
+        <td>${r.pf - r.pa > 0 ? "+" : ""}${r.pf - r.pa}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderAll() {
+    renderCourts();
+    renderPlayers();
+    renderRounds();
+    renderStandings();
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+    document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + tab));
+  }
+
+  // Event listeners
+  document.querySelectorAll(".tab-btn").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+  document.getElementById("addABtn").onclick = () => addPlayer("A");
+  document.getElementById("addBBtn").onclick = () => addPlayer("B");
+  document.getElementById("inputA").addEventListener("keydown", e => { if (e.key === "Enter") addPlayer("A"); });
+  document.getElementById("inputB").addEventListener("keydown", e => { if (e.key === "Enter") addPlayer("B"); });
+  document.getElementById("pts15Btn").onclick = () => { state.points = 15; saveState(); renderAll(); };
+  document.getElementById("pts21Btn").onclick = () => { state.points = 21; saveState(); renderAll(); };
+  document.getElementById("quickPts15").onclick = () => { state.points = 15; saveState(); renderAll(); };
+  document.getElementById("quickPts21").onclick = () => { state.points = 21; saveState(); renderAll(); };
+  document.getElementById("customPoints").onchange = (e) => {
+    const v = parseInt(e.target.value, 10);
+    if (v >= 5 && v <= 99) { state.points = v; saveState(); renderAll(); }
+  };
+  document.getElementById("fillTestBtn").onclick = () => fillTest(true);
+  document.getElementById("startTourBtn").onclick = () => { state.rounds = []; state.restCounts = {}; generateNextRound(); };
+  document.getElementById("nextRoundBtn").onclick = () => generateNextRound();
+  document.getElementById("resetTourBtn").onclick = () => {
+    if (confirm("Сбросить все туры и очки?")) { state.rounds = []; state.restCounts = {}; saveState(); renderAll(); }
+  };
+  document.querySelectorAll("[data-filter]").forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll("[data-filter]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      currentFilter = btn.dataset.filter;
+      renderStandings();
+    };
+  });
+  document.getElementById("exportCsvBtn").onclick = () => {
+    const rows = computeStandings();
+    const lines = ["Место;Игрок;Лига;Игры;Победы;Очки;Пропущено;Разница"];
+    rows.forEach((r, i) => lines.push(`${i+1};${r.name};${r.league};${r.games};${r.wins};${r.pf};${r.pa};${r.pf-r.pa}`));
+    const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "badminton_americano_results.csv";
+    a.click();
+  };
+  document.getElementById("copyViewerBtn").onclick = () => {
+    const url = window.location.origin + window.location.pathname;
+    navigator.clipboard.writeText(url).then(() => alert("Ссылка для зрителей скопирована:\n" + url));
+  };
+  document.getElementById("loginBtn").onclick = () => {
+    document.getElementById("pinInput").value = "";
+    document.getElementById("pinError").textContent = "";
+    document.getElementById("loginModal").classList.add("open");
+  };
+  document.getElementById("cancelLoginBtn").onclick = () => document.getElementById("loginModal").classList.remove("open");
+  document.getElementById("confirmLoginBtn").onclick = () => {
+    if (document.getElementById("pinInput").value === ADMIN_PIN) {
+      isAdmin = true;
+      document.getElementById("loginModal").classList.remove("open");
+      applyRoleUI();
+    } else {
+      document.getElementById("pinError").textContent = "Неверный PIN-код";
+    }
+  };
+  document.getElementById("logoutBtn").onclick = () => { isAdmin = false; applyRoleUI(); };
+
+  // Start
+  initFirebase();
+  applyRoleUI();
+</script>
+</body>
+</html>
