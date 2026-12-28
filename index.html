@@ -958,3 +958,548 @@
     });
 
     const sortedA = sortByRest(state.leagueA);
+    const sortedB = sortByRest(state.leagueB);
+
+    const poolA = sortedA.slice(0, playersNeededPerLeague);
+    const poolB = sortedB.slice(0, playersNeededPerLeague);
+    const restingA = sortedA.slice(playersNeededPerLeague);
+    const restingB = sortedB.slice(playersNeededPerLeague);
+    const restingPlayers = restingA.concat(restingB);
+
+    restingPlayers.forEach(p => {
+      state.restCounts[p.id] = (state.restCounts[p.id] || 0) + 1;
+    });
+
+    const { partners, opponents } = buildHistoryMaps();
+
+    let bestMatches = null;
+    let bestScore = Infinity;
+    const ATTEMPTS = 400;
+
+    for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+      const candA = shuffle(poolA);
+      const candB = shuffle(poolB);
+      let penalty = 0;
+      const matches = [];
+
+      for (let i = 0; i < matchesCount; i++) {
+        const t1a = candA[i * 2];
+        const t1b = candB[i * 2];
+        const t2a = candA[i * 2 + 1];
+        const t2b = candB[i * 2 + 1];
+
+        const p1 = getCount(partners, t1a.id, t1b.id);
+        const p2 = getCount(partners, t2a.id, t2b.id);
+        penalty += (p1 * p1 * 100) + (p2 * p2 * 100);
+
+        const o1 = getCount(opponents, t1a.id, t2a.id);
+        const o2 = getCount(opponents, t1a.id, t2b.id);
+        const o3 = getCount(opponents, t1b.id, t2a.id);
+        const o4 = getCount(opponents, t1b.id, t2b.id);
+        penalty += (o1 * o1 * 30) + (o2 * o2 * 30) + (o3 * o3 * 30) + (o4 * o4 * 30);
+
+        matches.push({
+          court: i + 1,
+          t1: [t1a, t1b],
+          t2: [t2a, t2b],
+          s1: "",
+          s2: ""
+        });
+      }
+
+      if (penalty < bestScore) {
+        bestScore = penalty;
+        bestMatches = matches;
+        if (bestScore === 0) break;
+      }
+    }
+
+    state.rounds.push({
+      num: state.rounds.length + 1,
+      matches: bestMatches,
+      resting: restingPlayers.map(p => p.name),
+      restingIds: restingPlayers.map(p => p.id)
+    });
+
+    saveState();
+    renderAll();
+    switchTab("matches");
+  }
+
+  function undoLastRound() {
+    if (!isAdmin) return;
+    if (!state.rounds.length) {
+      alert("Нет туров для отмены.");
+      return;
+    }
+    const last = state.rounds[state.rounds.length - 1];
+    if (!confirm(`Отменить и удалить Тур ${last.num}? Все введённые очки этого тура будут потеряны.`)) return;
+
+    state.rounds.pop();
+
+    if (Array.isArray(last.restingIds)) {
+      last.restingIds.forEach(id => {
+        if (state.restCounts[id] && state.restCounts[id] > 0) {
+          state.restCounts[id] -= 1;
+        }
+      });
+    } else if (Array.isArray(last.resting)) {
+      const allPlayers = state.leagueA.concat(state.leagueB);
+      last.resting.forEach(name => {
+        const p = allPlayers.find(pl => pl.name === name);
+        if (p && state.restCounts[p.id] && state.restCounts[p.id] > 0) {
+          state.restCounts[p.id] -= 1;
+        }
+      });
+    }
+
+    saveState();
+    renderAll();
+  }
+
+  function updateScore(roundIdx, matchIdx, team, rawVal) {
+    if (!isAdmin) return;
+    const m = state.rounds[roundIdx].matches[matchIdx];
+    const val = rawVal === "" ? "" : Math.max(0, parseInt(rawVal, 10) || 0);
+    if (team === 1) {
+      m.s1 = val;
+      if (val !== "" && val < state.points && m.s2 === "") m.s2 = state.points;
+    } else {
+      m.s2 = val;
+      if (val !== "" && val < state.points && m.s1 === "") m.s1 = state.points;
+    }
+    saveState();
+    renderStandings();
+    const badge = document.getElementById(`badge-${roundIdx}-${matchIdx}`);
+    if (badge) updateMatchBadge(badge, m);
+    const otherInput = document.getElementById(`score-${roundIdx}-${matchIdx}-${team === 1 ? 2 : 1}`);
+    if (otherInput) otherInput.value = team === 1 ? m.s2 : m.s1;
+  }
+
+  function updateMatchBadge(el, m) {
+    if (m.s1 === "" || m.s2 === "") {
+      el.textContent = "Идёт игра";
+      el.className = "score-badge";
+    } else if (m.s1 >= state.points && m.s2 >= state.points && Math.abs(m.s1 - m.s2) <= 2) {
+      el.textContent = "Баланс";
+      el.className = "score-badge balance";
+    } else {
+      el.textContent = "Завершён";
+      el.className = "score-badge done";
+    }
+  }
+
+  function renderMyMatchesSelect() {
+    const sel = document.getElementById("myMatchesSelect");
+    const clearBtn = document.getElementById("clearMyMatchesBtn");
+    const allA = state.leagueA.slice().sort((a, b) => a.name.localeCompare(b.name, "ru"));
+    const allB = state.leagueB.slice().sort((a, b) => a.name.localeCompare(b.name, "ru"));
+
+    const validIds = new Set(allA.concat(allB).map(p => p.id));
+    if (selectedMyPlayerId && !validIds.has(selectedMyPlayerId)) {
+      selectedMyPlayerId = "";
+    }
+
+    sel.innerHTML = `<option value="">— Все игроки (показать все корты) —</option>`;
+    if (allA.length) {
+      const ogA = document.createElement("optgroup");
+      ogA.label = "Лига A";
+      allA.forEach(p => {
+        const opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = `${p.name} (A)`;
+        if (p.id === selectedMyPlayerId) opt.selected = true;
+        ogA.appendChild(opt);
+      });
+      sel.appendChild(ogA);
+    }
+    if (allB.length) {
+      const ogB = document.createElement("optgroup");
+      ogB.label = "Лига B";
+      allB.forEach(p => {
+        const opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = `${p.name} (B)`;
+        if (p.id === selectedMyPlayerId) opt.selected = true;
+        ogB.appendChild(opt);
+      });
+      sel.appendChild(ogB);
+    }
+    clearBtn.style.display = selectedMyPlayerId ? "inline-flex" : "none";
+  }
+
+  function renderRegistrations() {
+    const isOpen = state.registrationOpen !== false;
+    const badge = document.getElementById("regStatusBadge");
+    badge.textContent = isOpen ? "Регистрация открыта" : "Регистрация закрыта";
+    badge.className = "reg-badge " + (isOpen ? "reg-leagueA" : "reg-rejected");
+    document.getElementById("toggleRegBtn").textContent = isOpen ? "Закрыть регистрацию" : "Открыть регистрацию";
+    document.getElementById("regFormWrap").style.display = isOpen ? "block" : "none";
+    document.getElementById("regClosedMsg").style.display = isOpen ? "none" : "block";
+
+    const entries = Object.entries(registrations).sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+    document.getElementById("regCountLabel").textContent = `(${entries.length})`;
+
+    const filtered = entries.filter(([, r]) => {
+      if (currentRegFilter === "all") return true;
+      if (currentRegFilter === "accepted") return r.status === "leagueA" || r.status === "leagueB";
+      return r.status === currentRegFilter;
+    });
+
+    const listEl = document.getElementById("regList");
+    listEl.innerHTML = "";
+    if (!filtered.length) {
+      listEl.innerHTML = `<div class="muted" style="padding:10px 0;">Заявок в этой категории пока нет.</div>`;
+      return;
+    }
+
+    const statusLabels = {
+      pending: "На рассмотрении",
+      leagueA: "В составе · Лига A",
+      leagueB: "В составе · Лига B",
+      reserve: "Резерв",
+      rejected: "Отказ"
+    };
+
+    filtered.forEach(([key, r]) => {
+      const item = document.createElement("div");
+      item.className = "reg-item";
+
+      const info = document.createElement("div");
+      info.className = "reg-info";
+      const contactHtml = (isAdmin && r.contact) ? `<div class="reg-meta">📞 ${r.contact}</div>` : "";
+      info.innerHTML = `
+        <div class="reg-name">${r.name}</div>
+        ${contactHtml}
+        <div><span class="reg-badge reg-${r.status || "pending"}">${statusLabels[r.status] || "На рассмотрении"}</span></div>
+      `;
+      item.appendChild(info);
+
+      if (isAdmin) {
+        const actions = document.createElement("div");
+        actions.className = "reg-actions";
+        actions.innerHTML = `
+          <button class="btn btn-a btn-sm" data-act="leagueA">В Лигу A</button>
+          <button class="btn btn-b btn-sm" data-act="leagueB">В Лигу B</button>
+          <button class="btn btn-warning btn-sm" data-act="reserve">Резерв</button>
+          <button class="btn btn-danger btn-sm" data-act="rejected">Отказ</button>
+          <button class="btn btn-outline btn-sm" data-act="delete" title="Удалить">✕</button>
+        `;
+        actions.querySelectorAll("button").forEach(btn => {
+          const act = btn.dataset.act;
+          btn.onclick = () => act === "delete" ? deleteReg(key) : setRegStatus(key, act);
+        });
+        item.appendChild(actions);
+      }
+
+      listEl.appendChild(item);
+    });
+  }
+
+  function renderCourts() {
+    const box = document.getElementById("courtsSelector");
+    box.innerHTML = "";
+    for (let c = 1; c <= 7; c++) {
+      const btn = document.createElement("button");
+      btn.className = "pill-btn" + (state.courts === c ? " active" : "");
+      btn.textContent = c;
+      btn.disabled = !isAdmin;
+      btn.onclick = () => { state.courts = c; saveState(); renderAll(); };
+      box.appendChild(btn);
+    }
+    document.getElementById("courtsInfo").textContent = `${state.courts} корт(а/ов) = ${state.courts * 4} игроков одновременно`;
+    document.getElementById("headerCourtsLabel").textContent = state.courts;
+    document.getElementById("headerPointsLabel").textContent = state.points;
+    document.getElementById("pts15Btn").classList.toggle("active", state.points === 15);
+    document.getElementById("pts21Btn").classList.toggle("active", state.points === 21);
+    document.getElementById("customPoints").value = state.points;
+    document.getElementById("pts15Btn").disabled = !isAdmin;
+    document.getElementById("pts21Btn").disabled = !isAdmin;
+    document.getElementById("customPoints").disabled = !isAdmin;
+  }
+
+  function renderPlayers() {
+    ["A", "B"].forEach(lg => {
+      const list = lg === "A" ? state.leagueA : state.leagueB;
+      document.getElementById("count" + lg).textContent = `${list.length} / 15`;
+      const ul = document.getElementById("list" + lg);
+      ul.innerHTML = "";
+      list.forEach((p, idx) => {
+        const li = document.createElement("li");
+        li.className = "player-item";
+        li.innerHTML = `<span><span class="player-num">${idx + 1}.</span>${p.name}</span>`;
+        if (isAdmin) {
+          const del = document.createElement("button");
+          del.className = "btn btn-outline btn-sm";
+          del.textContent = "✕";
+          del.onclick = () => removePlayer(lg, p.id);
+          li.appendChild(del);
+        }
+        ul.appendChild(li);
+      });
+    });
+  }
+
+  function formatPlayerName(p, highlightId) {
+    if (highlightId && p.id === highlightId) {
+      return `<span class="highlight-name">${p.name}</span>`;
+    }
+    return p.name;
+  }
+
+  function renderRounds() {
+    renderMyMatchesSelect();
+    const undoBtn = document.getElementById("undoRoundBtn");
+    if (undoBtn) undoBtn.disabled = state.rounds.length === 0;
+
+    const summaryEl = document.getElementById("myMatchesSummary");
+    const container = document.getElementById("roundsContainer");
+    summaryEl.innerHTML = "";
+    container.innerHTML = "";
+
+    if (!state.rounds.length) {
+      container.innerHTML = `<div class="card muted">Туры ещё не созданы. ${isAdmin ? "Нажмите «Сгенерировать 1-й тур» на вкладке настроек." : "Ожидайте начала турнира организатором."}</div>`;
+      return;
+    }
+
+    const filterId = selectedMyPlayerId;
+    const selectedPlayer = filterId ? state.leagueA.concat(state.leagueB).find(p => p.id === filterId) : null;
+
+    if (selectedPlayer) {
+      const latestRound = state.rounds[state.rounds.length - 1];
+      let msg = "";
+      const foundMatch = latestRound.matches.find(
+        m => m.t1.some(p => p.id === filterId) || m.t2.some(p => p.id === filterId)
+      );
+      if (foundMatch) {
+        const inT1 = foundMatch.t1.some(p => p.id === filterId);
+        const myTeam = inT1 ? foundMatch.t1 : foundMatch.t2;
+        const oppTeam = inT1 ? foundMatch.t2 : foundMatch.t1;
+        const partner = myTeam.find(p => p.id !== filterId);
+        msg = `🎯 <strong>Тур ${latestRound.num} (текущий):</strong> <strong>${selectedPlayer.name}</strong> играет на <strong>Корте ${foundMatch.court}</strong> в паре с <strong>${partner ? partner.name : "—"}</strong> против <strong>${oppTeam[0].name} + ${oppTeam[1].name}</strong>.`;
+      } else if (
+        (Array.isArray(latestRound.restingIds) && latestRound.restingIds.includes(filterId)) ||
+        (Array.isArray(latestRound.resting) && latestRound.resting.includes(selectedPlayer.name))
+      ) {
+        msg = `☕ <strong>Тур ${latestRound.num} (текущий):</strong> <strong>${selectedPlayer.name}</strong> отдыхает в этом туре.`;
+      } else {
+        msg = `ℹ️ В туре ${latestRound.num} игрок <strong>${selectedPlayer.name}</strong> не участвовал.`;
+      }
+      summaryEl.innerHTML = `<div class="my-matches-summary">${msg}</div>`;
+    }
+
+    state.rounds.slice().reverse().forEach((round) => {
+      const rIdx = round.num - 1;
+      const isRestingSelected = selectedPlayer && (
+        (Array.isArray(round.restingIds) && round.restingIds.includes(filterId)) ||
+        (Array.isArray(round.resting) && round.resting.includes(selectedPlayer.name))
+      );
+
+      const visibleMatches = round.matches.map((m, mIdx) => ({ m, mIdx })).filter(({ m }) => {
+        if (!filterId) return true;
+        return m.t1.some(p => p.id === filterId) || m.t2.some(p => p.id === filterId);
+      });
+
+      if (filterId && !visibleMatches.length && !isRestingSelected) {
+        return;
+      }
+
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `<div class="round-header"><h2>Тур ${round.num}</h2><span class="muted">${filterId ? (visibleMatches.length ? "1 матч" : "Отдых") : `${round.matches.length} матч(а/ей)`}</span></div>`;
+
+      if (visibleMatches.length) {
+        const grid = document.createElement("div");
+        grid.className = "matches-grid";
+        visibleMatches.forEach(({ m, mIdx }) => {
+          const mc = document.createElement("div");
+          mc.className = "match-card" + (filterId ? " highlighted" : "");
+          const dis = isAdmin ? "" : "disabled";
+          mc.innerHTML = `
+            <div class="match-top">
+              <span class="court-label">Корт ${m.court}</span>
+              <span id="badge-${rIdx}-${mIdx}" class="score-badge">Идёт игра</span>
+            </div>
+            <div class="team-row">
+              <span class="team-names">${formatPlayerName(m.t1[0], filterId)} + ${formatPlayerName(m.t1[1], filterId)}</span>
+              <input type="number" id="score-${rIdx}-${mIdx}-1" class="score-input" value="${m.s1}" ${dis} />
+            </div>
+            <div class="team-row">
+              <span class="team-names">${formatPlayerName(m.t2[0], filterId)} + ${formatPlayerName(m.t2[1], filterId)}</span>
+              <input type="number" id="score-${rIdx}-${mIdx}-2" class="score-input" value="${m.s2}" ${dis} />
+            </div>
+          `;
+          const b = mc.querySelector(`#badge-${rIdx}-${mIdx}`);
+          updateMatchBadge(b, m);
+          if (isAdmin) {
+            mc.querySelector(`#score-${rIdx}-${mIdx}-1`).addEventListener("change", (e) => updateScore(rIdx, mIdx, 1, e.target.value));
+            mc.querySelector(`#score-${rIdx}-${mIdx}-2`).addEventListener("change", (e) => updateScore(rIdx, mIdx, 2, e.target.value));
+          }
+          grid.appendChild(mc);
+        });
+        card.appendChild(grid);
+      }
+
+      if (round.resting && round.resting.length && (!filterId || isRestingSelected)) {
+        const rest = document.createElement("div");
+        rest.className = "rest-box" + (isRestingSelected ? " highlighted" : "");
+        const restNamesHtml = round.resting.map(name =>
+          (selectedPlayer && name === selectedPlayer.name) ? `<span class="highlight-name">${name}</span>` : name
+        ).join(", ");
+        rest.innerHTML = `<strong>Отдых:</strong> ${restNamesHtml}`;
+        card.appendChild(rest);
+      }
+      container.appendChild(card);
+    });
+  }
+
+  function computeStandings() {
+    const map = {};
+    state.leagueA.forEach(p => map[p.id] = { id: p.id, name: p.name, league: "A", games: 0, wins: 0, pf: 0, pa: 0 });
+    state.leagueB.forEach(p => map[p.id] = { id: p.id, name: p.name, league: "B", games: 0, wins: 0, pf: 0, pa: 0 });
+    state.rounds.forEach(r => r.matches.forEach(m => {
+      if (m.s1 === "" || m.s2 === "") return;
+      const s1 = Number(m.s1), s2 = Number(m.s2);
+      m.t1.forEach(p => { if (map[p.id]) { map[p.id].games++; map[p.id].pf += s1; map[p.id].pa += s2; if (s1 > s2) map[p.id].wins++; } });
+      m.t2.forEach(p => { if (map[p.id]) { map[p.id].games++; map[p.id].pf += s2; map[p.id].pa += s1; if (s2 > s1) map[p.id].wins++; } });
+    }));
+    return Object.values(map).sort((a, b) => (b.pf - a.pf) || ((b.pf - b.pa) - (a.pf - a.pa)) || (b.wins - a.wins));
+  }
+
+  function renderStandings() {
+    const rows = computeStandings().filter(r => currentFilter === "all" || r.league === currentFilter);
+    const tbody = document.getElementById("standingsBody");
+    tbody.innerHTML = "";
+    rows.forEach((r, i) => {
+      const tr = document.createElement("tr");
+      const diff = r.pf - r.pa;
+      const diffClass = diff > 0 ? "diff-pos" : (diff < 0 ? "diff-neg" : "");
+      let medal = i + 1;
+      if (i === 0) { tr.className = "top-1"; medal = "🥇 1"; }
+      else if (i === 1) { tr.className = "top-2"; medal = "🥈 2"; }
+      else if (i === 2) { tr.className = "top-3"; medal = "🥉 3"; }
+      tr.innerHTML = `
+        <td><strong>${medal}</strong></td>
+        <td><strong>${r.name}</strong></td>
+        <td><span class="${r.league === "A" ? "badge-a" : "badge-b"}">${r.league}</span></td>
+        <td>${r.games}</td>
+        <td>${r.wins}</td>
+        <td><strong>${r.pf}</strong></td>
+        <td>${r.pa}</td>
+        <td class="${diffClass}">${diff > 0 ? "+" : ""}${diff}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderAll() {
+    renderRegistrations();
+    renderCourts();
+    renderPlayers();
+    renderRounds();
+    renderStandings();
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+    document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + tab));
+  }
+
+  document.querySelectorAll(".tab-btn").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+  document.getElementById("submitRegBtn").onclick = () => submitRegistration();
+  document.getElementById("regFio").addEventListener("keydown", e => { if (e.key === "Enter") submitRegistration(); });
+  document.getElementById("toggleRegBtn").onclick = () => {
+    if (!isAdmin) return;
+    state.registrationOpen = state.registrationOpen === false ? true : false;
+    saveState();
+    renderRegistrations();
+  };
+  document.querySelectorAll("[data-reg-filter]").forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll("[data-reg-filter]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      currentRegFilter = btn.dataset.regFilter;
+      renderRegistrations();
+    };
+  });
+  document.getElementById("exportRegJsonBtn").onclick = () => exportRegistrationsJSON();
+  document.getElementById("exportRegCsvBtn").onclick = () => exportRegistrationsCSV();
+  document.getElementById("importRegJsonBtn").onclick = () => document.getElementById("importRegFileInput").click();
+  document.getElementById("importRegFileInput").addEventListener("change", handleImportRegistrationsFile);
+
+  document.getElementById("myMatchesSelect").onchange = (e) => {
+    selectedMyPlayerId = e.target.value;
+    renderRounds();
+  };
+  document.getElementById("clearMyMatchesBtn").onclick = () => {
+    selectedMyPlayerId = "";
+    renderRounds();
+  };
+
+  document.getElementById("addABtn").onclick = () => addPlayer("A");
+  document.getElementById("addBBtn").onclick = () => addPlayer("B");
+  document.getElementById("inputA").addEventListener("keydown", e => { if (e.key === "Enter") addPlayer("A"); });
+  document.getElementById("inputB").addEventListener("keydown", e => { if (e.key === "Enter") addPlayer("B"); });
+  document.getElementById("pts15Btn").onclick = () => { state.points = 15; saveState(); renderAll(); };
+  document.getElementById("pts21Btn").onclick = () => { state.points = 21; saveState(); renderAll(); };
+  document.getElementById("quickPts15").onclick = () => { state.points = 15; saveState(); renderAll(); };
+  document.getElementById("quickPts21").onclick = () => { state.points = 21; saveState(); renderAll(); };
+  document.getElementById("customPoints").onchange = (e) => {
+    const v = parseInt(e.target.value, 10);
+    if (v >= 5 && v <= 99) { state.points = v; saveState(); renderAll(); }
+  };
+  document.getElementById("fillTestBtn").onclick = () => fillTest(true);
+  document.getElementById("startTourBtn").onclick = () => { state.rounds = []; state.restCounts = {}; generateNextRound(); };
+  document.getElementById("nextRoundBtn").onclick = () => generateNextRound();
+  document.getElementById("undoRoundBtn").onclick = () => undoLastRound();
+  document.getElementById("resetTourBtn").onclick = () => {
+    if (confirm("Сбросить все туры и очки?")) { state.rounds = []; state.restCounts = {}; saveState(); renderAll(); }
+  };
+  document.querySelectorAll("[data-filter]").forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll("[data-filter]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      currentFilter = btn.dataset.filter;
+      renderStandings();
+    };
+  });
+  document.getElementById("exportCsvBtn").onclick = () => {
+    const rows = computeStandings();
+    const lines = ["Место;Игрок;Лига;Игры;Победы;Очки;Пропущено;Разница"];
+    rows.forEach((r, i) => lines.push(`${i+1};${r.name};${r.league};${r.games};${r.wins};${r.pf};${r.pa};${r.pf-r.pa}`));
+    const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "badminton_americano_results.csv";
+    a.click();
+  };
+  document.getElementById("copyViewerBtn").onclick = () => {
+    const url = window.location.origin + window.location.pathname;
+    navigator.clipboard.writeText(url).then(() => alert("Ссылка для зрителей скопирована:\n" + url));
+  };
+  document.getElementById("loginBtn").onclick = () => {
+    document.getElementById("pinInput").value = "";
+    document.getElementById("pinError").textContent = "";
+    document.getElementById("loginModal").classList.add("open");
+    setTimeout(() => document.getElementById("pinInput").focus(), 50);
+  };
+  document.getElementById("cancelLoginBtn").onclick = () => document.getElementById("loginModal").classList.remove("open");
+  document.getElementById("pinInput").addEventListener("keydown", e => {
+    if (e.key === "Enter") document.getElementById("confirmLoginBtn").click();
+  });
+  document.getElementById("confirmLoginBtn").onclick = () => {
+    if (document.getElementById("pinInput").value === ADMIN_PIN) {
+      isAdmin = true;
+      document.getElementById("loginModal").classList.remove("open");
+      applyRoleUI();
+    } else {
+      document.getElementById("pinError").textContent = "Неверный PIN-код";
+    }
+  };
+  document.getElementById("logoutBtn").onclick = () => { isAdmin = false; applyRoleUI(); };
+
+  initFirebase();
+  applyRoleUI();
+</script>
+</body>
+</html>
