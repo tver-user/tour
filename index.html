@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Бадминтон Американо A+B</title>
+  <title>Турнир «Объединение»</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -583,7 +583,7 @@
   <div class="brand-title">
     <div class="brand-icon">🏸</div>
     <div>
-      <h1>Бадминтон Американо A+B</h1>
+      <h1>Турнир «Объединение»</h1>
       <div class="badges-row">
         <span id="syncStatus" class="status-badge local">Подключение…</span>
         <span id="roleBadge" class="status-badge">Режим зрителя</span>
@@ -1155,4 +1155,22 @@
     setTimeout(() => document.getElementById("pinInput").focus(), 50);
   };
   document.getElementById("cancelLoginBtn").onclick = () => document.getElementById("loginModal").classList.remove("open");
-  document.getElementById("pinInput").addEvent
+  document.getElementById("pinInput").addEventListener("keydown", e => {
+    if (e.key === "Enter") document.getElementById("confirmLoginBtn").click();
+  });
+  document.getElementById("confirmLoginBtn").onclick = () => {
+    if (document.getElementById("pinInput").value === ADMIN_PIN) {
+      isAdmin = true;
+      document.getElementById("loginModal").classList.remove("open");
+      applyRoleUI();
+    } else {
+      document.getElementById("pinError").textContent = "Неверный PIN-код";
+    }
+  };
+  document.getElementById("logoutBtn").onclick = () => { isAdmin = false; applyRoleUI(); };
+
+  initFirebase();
+  applyRoleUI();
+</script>
+</body>
+</html>
