@@ -25,8 +25,11 @@
       --accent-b-bg: #f3e8ff;
       --success: #10b981;
       --success-hover: #059669;
+      --warning: #f59e0b;
+      --warning-bg: #fef3c7;
       --danger: #ef4444;
       --danger-hover: #dc2626;
+      --danger-bg: #fee2e2;
       --border: #e2e8f0;
       --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
       --shadow-md: 0 8px 24px -8px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
@@ -152,14 +155,14 @@
 
     .tab-btn {
       flex: 1;
-      min-width: 140px;
-      padding: 11px 16px;
+      min-width: 130px;
+      padding: 11px 14px;
       border: none;
       background: transparent;
       border-radius: 10px;
       cursor: pointer;
       font-weight: 600;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       color: var(--muted);
       transition: all 0.18s ease;
       white-space: nowrap;
@@ -230,6 +233,8 @@
     .btn-primary:hover { background: var(--primary-hover); }
     .btn-success { background: var(--success); color: #fff; }
     .btn-success:hover { background: var(--success-hover); }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-warning:hover { background: #d97706; }
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-danger:hover { background: var(--danger-hover); }
     .btn-outline {
@@ -244,7 +249,11 @@
       border: 1px solid rgba(255, 255, 255, 0.25);
     }
     .btn-glass:hover { background: rgba(255, 255, 255, 0.25); }
-    .btn-sm { padding: 7px 12px; font-size: 0.82rem; border-radius: 8px; }
+    .btn-sm { padding: 6px 11px; font-size: 0.8rem; border-radius: 8px; }
+    .btn-a { background: var(--accent-a); color: #fff; }
+    .btn-a:hover { background: #0369a1; }
+    .btn-b { background: var(--accent-b); color: #fff; }
+    .btn-b:hover { background: #6d28d9; }
 
     /* Selectors */
     .settings-grid {
@@ -274,9 +283,7 @@
       transition: all 0.15s ease;
     }
 
-    .pill-btn:hover:not(:disabled) {
-      background: #e2e8f0;
-    }
+    .pill-btn:hover:not(:disabled) { background: #e2e8f0; }
 
     .pill-btn.active {
       background: var(--primary);
@@ -285,10 +292,7 @@
       box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
     }
 
-    .pill-btn:disabled {
-      opacity: 0.65;
-      cursor: default;
-    }
+    .pill-btn:disabled { opacity: 0.65; cursor: default; }
 
     /* Leagues & Players */
     .grid-2 {
@@ -326,6 +330,80 @@
       font-weight: 700;
       font-size: 0.78rem;
     }
+
+    .reg-badge {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.75rem;
+      display: inline-flex;
+      align-items: center;
+    }
+    .reg-pending { background: #e2e8f0; color: #334155; }
+    .reg-leagueA { background: var(--accent-a-bg); color: var(--accent-a); }
+    .reg-leagueB { background: var(--accent-b-bg); color: var(--accent-b); }
+    .reg-reserve { background: var(--warning-bg); color: #92400e; }
+    .reg-rejected { background: var(--danger-bg); color: #991b1b; }
+
+    .reg-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .reg-item {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .reg-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .reg-name { font-weight: 700; font-size: 0.96rem; }
+    .reg-meta { font-size: 0.82rem; color: var(--muted); }
+
+    .reg-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .reg-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      align-items: end;
+    }
+
+    .form-field label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .alert-msg {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      display: none;
+    }
+    .alert-msg.ok { display: block; background: #dcfce7; color: #166534; }
+    .alert-msg.err { display: block; background: #fee2e2; color: #991b1b; }
 
     .input-row {
       display: flex;
@@ -573,7 +651,7 @@
       header { padding: 18px 16px; }
       header h1 { font-size: 1.18rem; }
       .card { padding: 16px; }
-      .tab-btn { min-width: 110px; font-size: 0.84rem; padding: 10px 10px; }
+      .tab-btn { min-width: 110px; font-size: 0.82rem; padding: 10px 8px; }
     }
   </style>
 </head>
@@ -598,13 +676,62 @@
 </header>
 
 <div class="tabs">
-  <button class="tab-btn active" data-tab="setup">⚙️ Настройки и игроки</button>
+  <button class="tab-btn active" data-tab="register">📝 Регистрация</button>
+  <button class="tab-btn" data-tab="setup">⚙️ Настройки и игроки</button>
   <button class="tab-btn" data-tab="matches">🎯 Сетка и матчи</button>
   <button class="tab-btn" data-tab="standings">🏆 Рейтинг</button>
 </div>
 
+<!-- REGISTRATION PANEL -->
+<section id="panel-register" class="panel active">
+  <div class="card">
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
+      <h2 style="margin-bottom:0;">Подать заявку на турнир</h2>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <span id="regStatusBadge" class="reg-badge reg-leagueA">Регистрация открыта</span>
+        <button class="btn btn-outline btn-sm admin-only" id="toggleRegBtn">Закрыть регистрацию</button>
+      </div>
+    </div>
+
+    <div id="regFormWrap">
+      <div class="reg-form">
+        <div class="form-field">
+          <label for="regFio">ФИО *</label>
+          <input type="text" id="regFio" placeholder="Иванов Иван Иванович" />
+        </div>
+        <div class="form-field">
+          <label for="regContact">Телефон или Telegram (необязательно)</label>
+          <input type="text" id="regContact" placeholder="+7 900 000-00-00 / @username" />
+        </div>
+        <div>
+          <button class="btn btn-success" id="submitRegBtn" style="width:100%;">Подать заявку</button>
+        </div>
+      </div>
+      <div id="regAlert" class="alert-msg"></div>
+    </div>
+
+    <div id="regClosedMsg" class="muted" style="display:none; padding:12px; background:#f8fafc; border-radius:10px; border:1px dashed #cbd5e1;">
+      Приём заявок сейчас закрыт организатором.
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
+      <h2 style="margin-bottom:0;">Список заявок <span class="muted" id="regCountLabel">(0)</span></h2>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="pill-btn active" data-reg-filter="all">Все</button>
+        <button class="pill-btn" data-reg-filter="pending">Новые</button>
+        <button class="pill-btn" data-reg-filter="accepted">В составе</button>
+        <button class="pill-btn" data-reg-filter="reserve">Резерв</button>
+        <button class="pill-btn" data-reg-filter="rejected">Отказ</button>
+      </div>
+    </div>
+    <div class="reg-list" id="regList"></div>
+  </div>
+</section>
+
 <!-- SETUP PANEL -->
-<section id="panel-setup" class="panel active">
+<section id="panel-setup" class="panel">
   <div class="card">
     <h2>Параметры турнира</h2>
     <div class="settings-grid">
@@ -738,7 +865,9 @@
   };
   const ADMIN_PIN = "1109";
   const DB_PATH = "tournaments/americano-ab-2026";
+  const REG_PATH = DB_PATH + "/registrations";
   const STORAGE_KEY = "badminton_americano_ab_state_v2";
+  const REG_STORAGE_KEY = "badminton_americano_ab_regs_v1";
 
   const DEFAULT_A = ["Иванов", "Петров", "Сидоров", "Смирнов", "Кузнецов", "Попов", "Васильев", "Соколов"];
   const DEFAULT_B = ["Новиков", "Фёдоров", "Морозов", "Волков", "Алексеев", "Лебедев", "Семёнов", "Егоров"];
@@ -746,14 +875,17 @@
   let state = {
     courts: 4,
     points: 21,
+    registrationOpen: true,
     leagueA: [],
     leagueB: [],
     rounds: [],
     restCounts: {}
   };
 
+  let registrations = {}; // { key: { name, contact, status, createdAt, playerId } }
   let isAdmin = false;
   let currentFilter = "all";
+  let currentRegFilter = "all";
   let fbDb = null;
   let isFirebaseActive = false;
   let ignoreRemoteOnce = false;
@@ -785,6 +917,7 @@
       fbDb = firebase.database();
       isFirebaseActive = true;
       statusEl.textContent = "Подключение…";
+
       fbDb.ref(DB_PATH).on("value", (snap) => {
         statusEl.textContent = "● Онлайн";
         statusEl.className = "status-badge online";
@@ -794,11 +927,13 @@
           state = {
             courts: val.courts || 4,
             points: val.points || 21,
+            registrationOpen: val.registrationOpen !== false,
             leagueA: val.leagueA || [],
             leagueB: val.leagueB || [],
             rounds: val.rounds || [],
             restCounts: val.restCounts || {}
           };
+          registrations = val.registrations || {};
           saveLocalOnly();
           renderAll();
         } else if (isAdmin) {
@@ -816,11 +951,11 @@
   function loadLocal() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        state = JSON.parse(raw);
-      } else {
-        fillTest(false);
-      }
+      if (raw) state = JSON.parse(raw);
+      else fillTest(false);
+      if (state.registrationOpen === undefined) state.registrationOpen = true;
+      const rawReg = localStorage.getItem(REG_STORAGE_KEY);
+      if (rawReg) registrations = JSON.parse(rawReg);
     } catch (e) {
       fillTest(false);
     }
@@ -828,15 +963,124 @@
   }
 
   function saveLocalOnly() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(REG_STORAGE_KEY, JSON.stringify(registrations));
+    } catch (e) {}
   }
 
   function saveState() {
     saveLocalOnly();
     if (isFirebaseActive && fbDb && isAdmin) {
       ignoreRemoteOnce = true;
-      fbDb.ref(DB_PATH).set(state).catch(() => {});
+      fbDb.ref(DB_PATH).update({
+        courts: state.courts,
+        points: state.points,
+        registrationOpen: state.registrationOpen,
+        leagueA: state.leagueA,
+        leagueB: state.leagueB,
+        rounds: state.rounds,
+        restCounts: state.restCounts
+      }).catch(() => {});
     }
+  }
+
+  function showRegAlert(text, isOk = true) {
+    const el = document.getElementById("regAlert");
+    el.textContent = text;
+    el.className = "alert-msg " + (isOk ? "ok" : "err");
+    setTimeout(() => { el.className = "alert-msg"; }, 4500);
+  }
+
+  function submitRegistration() {
+    if (!state.registrationOpen) {
+      showRegAlert("Регистрация закрыта организатором.", false);
+      return;
+    }
+    const fio = document.getElementById("regFio").value.trim();
+    const contact = document.getElementById("regContact").value.trim();
+    if (!fio || fio.length < 3) {
+      showRegAlert("Пожалуйста, введите фамилию и имя.", false);
+      return;
+    }
+
+    const exists = Object.values(registrations).some(
+      r => r.name.toLowerCase() === fio.toLowerCase() && r.status !== "rejected"
+    );
+    if (exists) {
+      showRegAlert("Заявка с таким ФИО уже существует.", false);
+      return;
+    }
+
+    const regObj = {
+      name: fio,
+      contact: contact,
+      status: "pending",
+      createdAt: Date.now(),
+      playerId: null
+    };
+
+    if (isFirebaseActive && fbDb) {
+      fbDb.ref(REG_PATH).push(regObj)
+        .then(() => {
+          document.getElementById("regFio").value = "";
+          document.getElementById("regContact").value = "";
+          showRegAlert("Заявка успешно отправлена! Ожидайте подтверждения организатора.", true);
+        })
+        .catch(() => showRegAlert("Не удалось отправить заявку. Проверьте интернет.", false));
+    } else {
+      const key = "reg_" + Date.now();
+      registrations[key] = regObj;
+      saveLocalOnly();
+      document.getElementById("regFio").value = "";
+      document.getElementById("regContact").value = "";
+      showRegAlert("Заявка сохранена локально.", true);
+      renderRegistrations();
+    }
+  }
+
+  function setRegStatus(key, newStatus) {
+    if (!isAdmin) return;
+    const reg = registrations[key];
+    if (!reg) return;
+
+    // Если игрок уже был в составе — убираем из старой лиги при смене статуса
+    if (reg.playerId) {
+      state.leagueA = state.leagueA.filter(p => p.id !== reg.playerId);
+      state.leagueB = state.leagueB.filter(p => p.id !== reg.playerId);
+      reg.playerId = null;
+    }
+
+    if (newStatus === "leagueA" || newStatus === "leagueB") {
+      const targetLeague = newStatus === "leagueA" ? state.leagueA : state.leagueB;
+      if (targetLeague.length >= 15) {
+        alert("В выбранной лиге уже максимум 15 игроков.");
+        return;
+      }
+      const prefix = newStatus === "leagueA" ? "A" : "B";
+      const newId = prefix + Date.now() + Math.floor(Math.random() * 100);
+      targetLeague.push({ id: newId, name: reg.name });
+      reg.playerId = newId;
+    }
+
+    reg.status = newStatus;
+    saveState();
+
+    if (isFirebaseActive && fbDb) {
+      fbDb.ref(REG_PATH + "/" + key).set(reg).catch(() => {});
+    }
+    renderAll();
+  }
+
+  function deleteReg(key) {
+    if (!isAdmin) return;
+    if (!confirm("Удалить эту заявку?")) return;
+    delete registrations[key];
+    saveLocalOnly();
+    if (isFirebaseActive && fbDb) {
+      fbDb.ref(REG_PATH + "/" + key).remove().catch(() => {});
+    }
+    renderRegistrations();
   }
 
   function fillTest(shouldSave = true) {
@@ -951,12 +1195,10 @@
         const t2a = candA[i * 2 + 1];
         const t2b = candB[i * 2 + 1];
 
-        // Штраф за повтор партнёров (главный приоритет)
         const p1 = getCount(partners, t1a.id, t1b.id);
         const p2 = getCount(partners, t2a.id, t2b.id);
         penalty += (p1 * p1 * 100) + (p2 * p2 * 100);
 
-        // Штраф за повтор соперников
         const o1 = getCount(opponents, t1a.id, t2a.id);
         const o2 = getCount(opponents, t1a.id, t2b.id);
         const o3 = getCount(opponents, t1b.id, t2a.id);
@@ -975,7 +1217,7 @@
       if (penalty < bestScore) {
         bestScore = penalty;
         bestMatches = matches;
-        if (bestScore === 0) break; // Идеальный тур без единого повтора
+        if (bestScore === 0) break;
       }
     }
 
@@ -1020,6 +1262,74 @@
       el.textContent = "Завершён";
       el.className = "score-badge done";
     }
+  }
+
+  function renderRegistrations() {
+    const isOpen = state.registrationOpen !== false;
+    const badge = document.getElementById("regStatusBadge");
+    badge.textContent = isOpen ? "Регистрация открыта" : "Регистрация закрыта";
+    badge.className = "reg-badge " + (isOpen ? "reg-leagueA" : "reg-rejected");
+    document.getElementById("toggleRegBtn").textContent = isOpen ? "Закрыть регистрацию" : "Открыть регистрацию";
+    document.getElementById("regFormWrap").style.display = isOpen ? "block" : "none";
+    document.getElementById("regClosedMsg").style.display = isOpen ? "none" : "block";
+
+    const entries = Object.entries(registrations).sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+    document.getElementById("regCountLabel").textContent = `(${entries.length})`;
+
+    const filtered = entries.filter(([, r]) => {
+      if (currentRegFilter === "all") return true;
+      if (currentRegFilter === "accepted") return r.status === "leagueA" || r.status === "leagueB";
+      return r.status === currentRegFilter;
+    });
+
+    const listEl = document.getElementById("regList");
+    listEl.innerHTML = "";
+    if (!filtered.length) {
+      listEl.innerHTML = `<div class="muted" style="padding:10px 0;">Заявок в этой категории пока нет.</div>`;
+      return;
+    }
+
+    const statusLabels = {
+      pending: "На рассмотрении",
+      leagueA: "В составе · Лига A",
+      leagueB: "В составе · Лига B",
+      reserve: "Резерв",
+      rejected: "Отказ"
+    };
+
+    filtered.forEach(([key, r]) => {
+      const item = document.createElement("div");
+      item.className = "reg-item";
+
+      const info = document.createElement("div");
+      info.className = "reg-info";
+      const contactHtml = (isAdmin && r.contact) ? `<div class="reg-meta">📞 ${r.contact}</div>` : "";
+      info.innerHTML = `
+        <div class="reg-name">${r.name}</div>
+        ${contactHtml}
+        <div><span class="reg-badge reg-${r.status || "pending"}">${statusLabels[r.status] || "На рассмотрении"}</span></div>
+      `;
+      item.appendChild(info);
+
+      if (isAdmin) {
+        const actions = document.createElement("div");
+        actions.className = "reg-actions";
+        actions.innerHTML = `
+          <button class="btn btn-a btn-sm" data-act="leagueA">В Лигу A</button>
+          <button class="btn btn-b btn-sm" data-act="leagueB">В Лигу B</button>
+          <button class="btn btn-warning btn-sm" data-act="reserve">Резерв</button>
+          <button class="btn btn-danger btn-sm" data-act="rejected">Отказ</button>
+          <button class="btn btn-outline btn-sm" data-act="delete" title="Удалить">✕</button>
+        `;
+        actions.querySelectorAll("button").forEach(btn => {
+          const act = btn.dataset.act;
+          btn.onclick = () => act === "delete" ? deleteReg(key) : setRegStatus(key, act);
+        });
+        item.appendChild(actions);
+      }
+
+      listEl.appendChild(item);
+    });
   }
 
   function renderCourts() {
@@ -1157,6 +1467,7 @@
   }
 
   function renderAll() {
+    renderRegistrations();
     renderCourts();
     renderPlayers();
     renderRounds();
@@ -1169,6 +1480,22 @@
   }
 
   document.querySelectorAll(".tab-btn").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+  document.getElementById("submitRegBtn").onclick = () => submitRegistration();
+  document.getElementById("regFio").addEventListener("keydown", e => { if (e.key === "Enter") submitRegistration(); });
+  document.getElementById("toggleRegBtn").onclick = () => {
+    if (!isAdmin) return;
+    state.registrationOpen = state.registrationOpen === false ? true : false;
+    saveState();
+    renderRegistrations();
+  };
+  document.querySelectorAll("[data-reg-filter]").forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll("[data-reg-filter]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      currentRegFilter = btn.dataset.regFilter;
+      renderRegistrations();
+    };
+  });
   document.getElementById("addABtn").onclick = () => addPlayer("A");
   document.getElementById("addBBtn").onclick = () => addPlayer("B");
   document.getElementById("inputA").addEventListener("keydown", e => { if (e.key === "Enter") addPlayer("A"); });
